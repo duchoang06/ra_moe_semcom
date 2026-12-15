@@ -1,0 +1,988 @@
+nohup: ignoring input
+Process ID: 1788552
+--- Model Configuration:
+  d_model: 768
+  n_layers: 4
+  n_modalities: 3
+  active_modalities: ['text', 'vision', 'audio']
+  multi_task: True
+  task_output_dims: {'img_cls': 10, 'img_rec': None, 'txt_cls': 2, 'txt_rec': 30522, 'vqa': 3129, 'vid_cls': 2}
+  task_query_lens: {'img_cls': 4, 'txt_cls': 4, 'vqa': 4, 'vid_cls': 4, 'img_rec': 196, 'txt_rec': 512}
+  dropout: 0.1
+  channel_router_dims: [96, 128, 192, 384]
+  n_tasks: 3
+  max_seq_len: 512
+  img_size: 224
+  patch_size: 16
+  attn_n_heads: 12
+  attn_head_dim: 64
+  hmoe_expert_hiddens: [256, 512, 1024, 2048]
+  hmoe_topk: 2
+  channel_hidden: 3072
+  transmit_dim: 384
+  n_heads_decoder: 12
+  n_layers_decoder: 8
+  router_entropy_weight: 1.0
+  channel_para_multiply: 2.0
+  se_ffn_lb_weight: 1.0
+  ce_router_lb_weight: 1.0
+  img_rec_loss_weight: 1.0
+  img_cls_loss_weight: 1.0
+  vqa_loss_weight: 1.0
+  txt_rec_loss_weight: 1.0
+  txt_cls_loss_weight: 1.0
+  spc_loss_weight: 1.0
+--- Run Configuration:
+  task_selection: ['vqa', 'txt_cls', 'vid_cls']
+  sample_task_probs: [0.858, 0.057, 0.085]
+  train_batch_size: 64
+  test_batch_size: 64
+  steps_per_epoch: 1000
+  eval_steps: 1000
+  eval_batches: 100
+  num_epochs: 60
+  vocab_size: 30522
+  snr_dB: 15.0
+  fading: none
+  rician_k: 3.0
+Loading weights:   0%|          | 0/200 [00:00<?, ?it/s]Loading weights: 100%|██████████| 200/200 [00:00<00:00, 2833.13it/s]
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 2920.96it/s]
+[transformers] [1mBertModel LOAD REPORT[0m from: bert-base-uncased
+Key                                        | Status     |  | 
+-------------------------------------------+------------+--+-
+cls.predictions.transform.LayerNorm.weight | UNEXPECTED |  | 
+cls.seq_relationship.bias                  | UNEXPECTED |  | 
+cls.seq_relationship.weight                | UNEXPECTED |  | 
+cls.predictions.bias                       | UNEXPECTED |  | 
+cls.predictions.transform.dense.weight     | UNEXPECTED |  | 
+cls.predictions.transform.dense.bias       | UNEXPECTED |  | 
+cls.predictions.transform.LayerNorm.bias   | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+Trainable parameters: 82,089,190
+Total parameters: 248,986,342
+
+===== Epoch 1/60 =====
+[Curriculum] Fading: NONE | SNR: U(15.0, 18.0) | Temp: 5.00 | BW Penalty: 0.00
+[train] step 0 task=vqa loss=9.4143 loss_task=8.2388 aux: se_ffn_lb=1.1755
+[train] step 100 task=txt_cls loss=1.8031 loss_task=0.6694 aux: se_ffn_lb=1.1337
+[train] step 200 task=vqa loss=8.0283 loss_task=7.0086 aux: se_ffn_lb=1.0198
+[train] step 300 task=vqa loss=6.5295 loss_task=5.5282 aux: se_ffn_lb=1.0013
+[train] step 400 task=vqa loss=6.2162 loss_task=5.2151 aux: se_ffn_lb=1.0011
+[train] step 500 task=vqa loss=5.6215 loss_task=4.6207 aux: se_ffn_lb=1.0008
+[train] step 600 task=vqa loss=5.9440 loss_task=4.9431 aux: se_ffn_lb=1.0009
+[train] step 700 task=vid_cls loss=1.6120 loss_task=0.6115 aux: se_ffn_lb=1.0005
+[train] step 800 task=txt_cls loss=1.7120 loss_task=0.6850 aux: se_ffn_lb=1.0270
+[train] step 900 task=vid_cls loss=1.6498 loss_task=0.6495 aux: se_ffn_lb=1.0003
+Elapsed: 0h 4m 19s
+
+===== Epoch 2/60 =====
+[Curriculum] Fading: NONE | SNR: U(15.0, 18.0) | Temp: 4.68 | BW Penalty: 0.00
+[train] step 0 task=vqa loss=4.9305 loss_task=3.9283 aux: se_ffn_lb=1.0022
+[train] step 100 task=vqa loss=5.4373 loss_task=4.4347 aux: se_ffn_lb=1.0027
+[train] step 200 task=vqa loss=4.7792 loss_task=3.7782 aux: se_ffn_lb=1.0011
+[train] step 300 task=vqa loss=5.0607 loss_task=4.0591 aux: se_ffn_lb=1.0016
+[train] step 400 task=vqa loss=4.7959 loss_task=3.7936 aux: se_ffn_lb=1.0023
+[train] step 500 task=vqa loss=4.1235 loss_task=3.1219 aux: se_ffn_lb=1.0017
+[train] step 600 task=vqa loss=3.8220 loss_task=2.8194 aux: se_ffn_lb=1.0026
+[train] step 700 task=vqa loss=4.7213 loss_task=3.7181 aux: se_ffn_lb=1.0032
+[train] step 800 task=vqa loss=5.2617 loss_task=4.2587 aux: se_ffn_lb=1.0030
+[train] step 900 task=vqa loss=4.2955 loss_task=3.2931 aux: se_ffn_lb=1.0024
+Elapsed: 0h 8m 29s
+
+===== Epoch 3/60 =====
+[Curriculum] Fading: NONE | SNR: U(15.0, 18.0) | Temp: 4.38 | BW Penalty: 0.00
+[train] step 0 task=vqa loss=4.6675 loss_task=3.6650 aux: se_ffn_lb=1.0024
+[train] step 100 task=txt_cls loss=1.7611 loss_task=0.7033 aux: se_ffn_lb=1.0577
+[train] step 200 task=txt_cls loss=1.6435 loss_task=0.6249 aux: se_ffn_lb=1.0186
+[train] step 300 task=vqa loss=3.2717 loss_task=2.2671 aux: se_ffn_lb=1.0046
+[train] step 400 task=vqa loss=3.8760 loss_task=2.8727 aux: se_ffn_lb=1.0033
+[train] step 500 task=txt_cls loss=1.7384 loss_task=0.6696 aux: se_ffn_lb=1.0689
+[train] step 600 task=vqa loss=4.5336 loss_task=3.5283 aux: se_ffn_lb=1.0053
+[train] step 700 task=vqa loss=3.7731 loss_task=2.7685 aux: se_ffn_lb=1.0046
+[train] step 800 task=vqa loss=4.2606 loss_task=3.2579 aux: se_ffn_lb=1.0026
+[train] step 900 task=vqa loss=3.7808 loss_task=2.7785 aux: se_ffn_lb=1.0023
+Elapsed: 0h 14m 13s
+
+===== Epoch 4/60 =====
+[Curriculum] Fading: NONE | SNR: U(15.0, 18.0) | Temp: 4.10 | BW Penalty: 0.00
+[train] step 0 task=vqa loss=3.9940 loss_task=2.9923 aux: se_ffn_lb=1.0016
+[train] step 100 task=vqa loss=4.3527 loss_task=3.3509 aux: se_ffn_lb=1.0018
+[train] step 200 task=vqa loss=3.9907 loss_task=2.9886 aux: se_ffn_lb=1.0021
+[train] step 300 task=vqa loss=4.1384 loss_task=3.1355 aux: se_ffn_lb=1.0028
+[train] step 400 task=vqa loss=4.0551 loss_task=3.0526 aux: se_ffn_lb=1.0025
+[train] step 500 task=vqa loss=3.8113 loss_task=2.8092 aux: se_ffn_lb=1.0020
+[train] step 600 task=vqa loss=3.7648 loss_task=2.7626 aux: se_ffn_lb=1.0022
+[train] step 700 task=vqa loss=4.2244 loss_task=3.2172 aux: se_ffn_lb=1.0072
+[train] step 800 task=vqa loss=4.3635 loss_task=3.3619 aux: se_ffn_lb=1.0016
+[train] step 900 task=txt_cls loss=1.9275 loss_task=0.7172 aux: se_ffn_lb=1.2103
+Elapsed: 0h 19m 54s
+
+===== Epoch 5/60 =====
+[Curriculum] Fading: NONE | SNR: U(15.0, 18.0) | Temp: 3.84 | BW Penalty: 0.00
+[train] step 0 task=vqa loss=3.3621 loss_task=2.3603 aux: se_ffn_lb=1.0018
+[train] step 100 task=vqa loss=4.4622 loss_task=3.4576 aux: se_ffn_lb=1.0046
+[train] step 200 task=vqa loss=4.1036 loss_task=3.1011 aux: se_ffn_lb=1.0025
+[train] step 300 task=vqa loss=3.3848 loss_task=2.3809 aux: se_ffn_lb=1.0039
+[train] step 400 task=vqa loss=3.6305 loss_task=2.6280 aux: se_ffn_lb=1.0025
+[train] step 500 task=vqa loss=3.7068 loss_task=2.7047 aux: se_ffn_lb=1.0021
+[train] step 600 task=vqa loss=4.2670 loss_task=3.2642 aux: se_ffn_lb=1.0029
+[train] step 700 task=vqa loss=3.9860 loss_task=2.9833 aux: se_ffn_lb=1.0026
+[train] step 800 task=vid_cls loss=1.4992 loss_task=0.4912 aux: se_ffn_lb=1.0080
+[train] step 900 task=vqa loss=3.9744 loss_task=2.9670 aux: se_ffn_lb=1.0074
+Elapsed: 0h 25m 38s
+
+===== Evaluation Results =====
+  [vqa] loss = 4.5021, task_loss = 3.4940, Acc = 31.90%
+  [vid_cls] loss = 1.5087, task_loss = 0.5004, Acc = 74.20%
+  [txt_cls] loss = 1.4677, task_loss = 0.4267, Acc = 80.22%
+==============================
+
+
+===== Epoch 6/60 =====
+[Curriculum] Fading: NONE | SNR: U(15.0, 18.0) | Temp: 3.59 | BW Penalty: 0.00
+[train] step 0 task=vqa loss=4.0724 loss_task=3.0708 aux: se_ffn_lb=1.0017
+[train] step 100 task=vqa loss=3.7843 loss_task=2.7805 aux: se_ffn_lb=1.0038
+[train] step 200 task=vqa loss=3.7759 loss_task=2.7724 aux: se_ffn_lb=1.0035
+[train] step 300 task=vqa loss=4.2982 loss_task=3.2961 aux: se_ffn_lb=1.0022
+[train] step 400 task=vqa loss=4.1608 loss_task=3.1586 aux: se_ffn_lb=1.0022
+[train] step 500 task=vqa loss=4.0480 loss_task=3.0445 aux: se_ffn_lb=1.0035
+[train] step 600 task=vqa loss=4.5014 loss_task=3.4964 aux: se_ffn_lb=1.0050
+[train] step 700 task=vid_cls loss=1.6786 loss_task=0.6772 aux: se_ffn_lb=1.0014
+[train] step 800 task=vqa loss=3.8983 loss_task=2.8927 aux: se_ffn_lb=1.0056
+[train] step 900 task=vqa loss=4.1237 loss_task=3.1219 aux: se_ffn_lb=1.0019
+Elapsed: 0h 32m 51s
+
+===== Epoch 7/60 =====
+[Curriculum] Fading: NONE | SNR: U(15.0, 18.0) | Temp: 3.36 | BW Penalty: 0.00
+[train] step 0 task=vqa loss=3.5932 loss_task=2.5896 aux: se_ffn_lb=1.0036
+[train] step 100 task=vqa loss=3.1157 loss_task=2.1116 aux: se_ffn_lb=1.0041
+[train] step 200 task=vqa loss=4.1059 loss_task=3.1049 aux: se_ffn_lb=1.0009
+[train] step 300 task=vid_cls loss=1.5771 loss_task=0.5735 aux: se_ffn_lb=1.0036
+[train] step 400 task=vqa loss=3.4433 loss_task=2.4423 aux: se_ffn_lb=1.0010
+[train] step 500 task=vqa loss=3.4835 loss_task=2.4793 aux: se_ffn_lb=1.0041
+[train] step 600 task=vqa loss=3.7150 loss_task=2.7095 aux: se_ffn_lb=1.0054
+[train] step 700 task=vqa loss=3.5466 loss_task=2.5449 aux: se_ffn_lb=1.0017
+[train] step 800 task=vqa loss=3.7192 loss_task=2.7156 aux: se_ffn_lb=1.0036
+[train] step 900 task=vqa loss=3.7302 loss_task=2.7278 aux: se_ffn_lb=1.0024
+Elapsed: 0h 38m 33s
+
+===== Epoch 8/60 =====
+[Curriculum] Fading: NONE | SNR: U(15.0, 18.0) | Temp: 3.14 | BW Penalty: 0.00
+[train] step 0 task=vqa loss=4.1592 loss_task=3.1581 aux: se_ffn_lb=1.0011
+[train] step 100 task=vqa loss=3.4992 loss_task=2.4982 aux: se_ffn_lb=1.0010
+[train] step 200 task=txt_cls loss=1.6091 loss_task=0.5774 aux: se_ffn_lb=1.0317
+[train] step 300 task=vqa loss=3.5944 loss_task=2.5935 aux: se_ffn_lb=1.0009
+[train] step 400 task=vqa loss=3.8915 loss_task=2.8879 aux: se_ffn_lb=1.0036
+[train] step 500 task=vqa loss=4.4162 loss_task=3.4134 aux: se_ffn_lb=1.0028
+[train] step 600 task=vqa loss=3.7870 loss_task=2.7838 aux: se_ffn_lb=1.0032
+[train] step 700 task=txt_cls loss=1.6463 loss_task=0.6214 aux: se_ffn_lb=1.0249
+[train] step 800 task=vqa loss=3.9764 loss_task=2.9720 aux: se_ffn_lb=1.0043
+[train] step 900 task=vid_cls loss=1.3722 loss_task=0.3659 aux: se_ffn_lb=1.0063
+Elapsed: 0h 44m 7s
+
+===== Epoch 9/60 =====
+[Curriculum] Fading: NONE | SNR: U(15.0, 18.0) | Temp: 2.94 | BW Penalty: 0.00
+[train] step 0 task=vqa loss=3.4127 loss_task=2.4111 aux: se_ffn_lb=1.0016
+[train] step 100 task=vqa loss=3.5117 loss_task=2.5100 aux: se_ffn_lb=1.0017
+[train] step 200 task=vqa loss=3.3121 loss_task=2.3097 aux: se_ffn_lb=1.0024
+[train] step 300 task=txt_cls loss=1.7033 loss_task=0.6642 aux: se_ffn_lb=1.0391
+[train] step 400 task=vqa loss=3.5679 loss_task=2.5656 aux: se_ffn_lb=1.0024
+[train] step 500 task=vqa loss=3.8698 loss_task=2.8681 aux: se_ffn_lb=1.0018
+[train] step 600 task=txt_cls loss=1.4906 loss_task=0.4782 aux: se_ffn_lb=1.0123
+[train] step 700 task=vqa loss=3.3007 loss_task=2.2973 aux: se_ffn_lb=1.0034
+[train] step 800 task=vqa loss=3.8352 loss_task=2.8336 aux: se_ffn_lb=1.0016
+[train] step 900 task=vqa loss=3.9811 loss_task=2.9788 aux: se_ffn_lb=1.0023
+Elapsed: 0h 48m 27s
+
+===== Epoch 10/60 =====
+[Curriculum] Fading: NONE | SNR: U(15.0, 18.0) | Temp: 2.75 | BW Penalty: 0.00
+[train] step 0 task=vqa loss=3.7676 loss_task=2.7665 aux: se_ffn_lb=1.0011
+[train] step 100 task=vqa loss=3.7283 loss_task=2.7269 aux: se_ffn_lb=1.0014
+[train] step 200 task=vqa loss=3.6258 loss_task=2.6254 aux: se_ffn_lb=1.0004
+[train] step 300 task=vqa loss=3.5112 loss_task=2.5096 aux: se_ffn_lb=1.0016
+[train] step 400 task=vqa loss=3.7033 loss_task=2.7012 aux: se_ffn_lb=1.0021
+[train] step 500 task=vqa loss=3.8163 loss_task=2.8133 aux: se_ffn_lb=1.0030
+[train] step 600 task=vqa loss=3.9946 loss_task=2.9922 aux: se_ffn_lb=1.0024
+[train] step 700 task=vqa loss=3.4907 loss_task=2.4899 aux: se_ffn_lb=1.0008
+[train] step 800 task=vqa loss=3.6812 loss_task=2.6780 aux: se_ffn_lb=1.0032
+[train] step 900 task=vqa loss=3.6338 loss_task=2.6326 aux: se_ffn_lb=1.0012
+Elapsed: 0h 51m 23s
+
+===== Evaluation Results =====
+  [vqa] loss = 4.1567, task_loss = 3.1514, Acc = 34.59%
+  [txt_cls] loss = 1.5732, task_loss = 0.5401, Acc = 83.03%
+  [vid_cls] loss = 1.4423, task_loss = 0.4352, Acc = 79.82%
+==============================
+
+
+===== Epoch 11/60 =====
+[Curriculum] Fading: NONE | SNR: U(15.0, 18.0) | Temp: 2.58 | BW Penalty: 0.00
+[train] step 0 task=vqa loss=3.7006 loss_task=2.6991 aux: se_ffn_lb=1.0015
+[train] step 100 task=vqa loss=3.3004 loss_task=2.2978 aux: se_ffn_lb=1.0026
+[train] step 200 task=vqa loss=3.9763 loss_task=2.9746 aux: se_ffn_lb=1.0017
+[train] step 300 task=vqa loss=3.5634 loss_task=2.5606 aux: se_ffn_lb=1.0029
+[train] step 400 task=vqa loss=3.9941 loss_task=2.9919 aux: se_ffn_lb=1.0023
+[train] step 500 task=vqa loss=3.5590 loss_task=2.5573 aux: se_ffn_lb=1.0017
+[train] step 600 task=txt_cls loss=1.4704 loss_task=0.4487 aux: se_ffn_lb=1.0217
+[train] step 700 task=vqa loss=3.6686 loss_task=2.6673 aux: se_ffn_lb=1.0012
+[train] step 800 task=vqa loss=3.9685 loss_task=2.9679 aux: se_ffn_lb=1.0006
+[train] step 900 task=vqa loss=3.3317 loss_task=2.3310 aux: se_ffn_lb=1.0007
+Elapsed: 0h 57m 5s
+
+===== Epoch 12/60 =====
+[Curriculum] Fading: NONE | SNR: U(15.0, 18.0) | Temp: 2.41 | BW Penalty: 0.02
+[train] step 0 task=vid_cls loss=1.4527 loss_task=0.4460 aux: se_ffn_lb=1.0067
+[train] step 100 task=vqa loss=3.7549 loss_task=2.7491 aux: se_ffn_lb=1.0058
+[train] step 200 task=vqa loss=3.8644 loss_task=2.8635 aux: se_ffn_lb=1.0010
+[train] step 300 task=vqa loss=3.6450 loss_task=2.6438 aux: se_ffn_lb=1.0012
+[train] step 400 task=vqa loss=3.5080 loss_task=2.5040 aux: se_ffn_lb=1.0039
+[train] step 500 task=vqa loss=3.6564 loss_task=2.6538 aux: se_ffn_lb=1.0026
+[train] step 600 task=vqa loss=3.0736 loss_task=2.0723 aux: se_ffn_lb=1.0013
+[train] step 700 task=vqa loss=3.7115 loss_task=2.7095 aux: se_ffn_lb=1.0020
+[train] step 800 task=vqa loss=4.2116 loss_task=3.2084 aux: se_ffn_lb=1.0031
+[train] step 900 task=vqa loss=3.6752 loss_task=2.6727 aux: se_ffn_lb=1.0025
+Elapsed: 1h 3m 6s
+
+===== Epoch 13/60 =====
+[Curriculum] Fading: NONE | SNR: U(14.9, 18.0) | Temp: 2.26 | BW Penalty: 0.04
+[train] step 0 task=vqa loss=3.7628 loss_task=2.7606 aux: se_ffn_lb=1.0022
+[train] step 100 task=txt_cls loss=1.5858 loss_task=0.5608 aux: se_ffn_lb=1.0251
+[train] step 200 task=txt_cls loss=1.6060 loss_task=0.5921 aux: se_ffn_lb=1.0139
+[train] step 300 task=txt_cls loss=1.4656 loss_task=0.4631 aux: se_ffn_lb=1.0025
+[train] step 400 task=vqa loss=3.4124 loss_task=2.4110 aux: se_ffn_lb=1.0015
+[train] step 500 task=vqa loss=3.8215 loss_task=2.8182 aux: se_ffn_lb=1.0033
+[train] step 600 task=vqa loss=3.5659 loss_task=2.5639 aux: se_ffn_lb=1.0020
+[train] step 700 task=vqa loss=3.6522 loss_task=2.6467 aux: se_ffn_lb=1.0055
+[train] step 800 task=vid_cls loss=1.3084 loss_task=0.3074 aux: se_ffn_lb=1.0010
+[train] step 900 task=vqa loss=3.9134 loss_task=2.9133 aux: se_ffn_lb=1.0001
+Elapsed: 1h 6m 32s
+
+===== Epoch 14/60 =====
+[Curriculum] Fading: NONE | SNR: U(14.2, 18.0) | Temp: 2.11 | BW Penalty: 0.06
+[train] step 0 task=vqa loss=3.4525 loss_task=2.4509 aux: se_ffn_lb=1.0016
+[train] step 100 task=vqa loss=3.7653 loss_task=2.7640 aux: se_ffn_lb=1.0012
+[train] step 200 task=txt_cls loss=1.5046 loss_task=0.4835 aux: se_ffn_lb=1.0212
+[train] step 300 task=vqa loss=3.7437 loss_task=2.7423 aux: se_ffn_lb=1.0014
+[train] step 400 task=vqa loss=3.3246 loss_task=2.3206 aux: se_ffn_lb=1.0039
+[train] step 500 task=vqa loss=3.6401 loss_task=2.6389 aux: se_ffn_lb=1.0012
+[train] step 600 task=vqa loss=3.5852 loss_task=2.5826 aux: se_ffn_lb=1.0026
+[train] step 700 task=vqa loss=4.1317 loss_task=3.1260 aux: se_ffn_lb=1.0056
+[train] step 800 task=vqa loss=3.2169 loss_task=2.2155 aux: se_ffn_lb=1.0015
+[train] step 900 task=vqa loss=3.2312 loss_task=2.2305 aux: se_ffn_lb=1.0008
+Elapsed: 1h 16m 14s
+
+===== Epoch 15/60 =====
+[Curriculum] Fading: NONE | SNR: U(13.6, 18.0) | Temp: 1.98 | BW Penalty: 0.08
+[train] step 0 task=vqa loss=3.0245 loss_task=2.0222 aux: se_ffn_lb=1.0023
+[train] step 100 task=vqa loss=3.5217 loss_task=2.5177 aux: se_ffn_lb=1.0041
+[train] step 200 task=vqa loss=3.9504 loss_task=2.9479 aux: se_ffn_lb=1.0025
+[train] step 300 task=vid_cls loss=1.5332 loss_task=0.5312 aux: se_ffn_lb=1.0019
+[train] step 400 task=vqa loss=3.7451 loss_task=2.7427 aux: se_ffn_lb=1.0023
+[train] step 500 task=vid_cls loss=1.4523 loss_task=0.4518 aux: se_ffn_lb=1.0005
+[train] step 600 task=vqa loss=3.5439 loss_task=2.5409 aux: se_ffn_lb=1.0030
+[train] step 700 task=vqa loss=3.7176 loss_task=2.7149 aux: se_ffn_lb=1.0027
+[train] step 800 task=vid_cls loss=1.1685 loss_task=0.1701 aux: se_ffn_lb=0.9984
+[train] step 900 task=vqa loss=3.0626 loss_task=2.0579 aux: se_ffn_lb=1.0047
+Elapsed: 1h 24m 46s
+
+===== Evaluation Results =====
+  [vqa] loss = 3.9727, task_loss = 2.9657, Acc = 36.73%
+  [vid_cls] loss = 1.4370, task_loss = 0.4360, Acc = 79.94%
+  [txt_cls] loss = 1.3207, task_loss = 0.3085, Acc = 85.87%
+==============================
+
+
+===== Epoch 16/60 =====
+[Curriculum] Fading: NONE | SNR: U(13.0, 18.0) | Temp: 1.85 | BW Penalty: 0.10
+[train] step 0 task=vqa loss=3.2248 loss_task=2.2235 aux: se_ffn_lb=1.0013
+[train] step 100 task=vqa loss=3.7533 loss_task=2.7524 aux: se_ffn_lb=1.0009
+[train] step 200 task=vid_cls loss=1.2817 loss_task=0.2784 aux: se_ffn_lb=1.0033
+[train] step 300 task=vid_cls loss=1.2912 loss_task=0.2909 aux: se_ffn_lb=1.0003
+[train] step 400 task=vqa loss=3.2724 loss_task=2.2713 aux: se_ffn_lb=1.0011
+[train] step 500 task=vqa loss=3.9413 loss_task=2.9412 aux: se_ffn_lb=1.0001
+[train] step 600 task=vqa loss=4.3199 loss_task=3.3178 aux: se_ffn_lb=1.0022
+[train] step 700 task=vqa loss=3.0675 loss_task=2.0673 aux: se_ffn_lb=1.0002
+[train] step 800 task=vqa loss=3.5376 loss_task=2.5361 aux: se_ffn_lb=1.0016
+[train] step 900 task=vqa loss=3.6089 loss_task=2.6008 aux: se_ffn_lb=1.0081
+Elapsed: 1h 38m 8s
+
+===== Epoch 17/60 =====
+[Curriculum] Fading: NONE | SNR: U(12.3, 18.0) | Temp: 1.73 | BW Penalty: 0.12
+[train] step 0 task=vqa loss=3.5560 loss_task=2.5509 aux: se_ffn_lb=1.0051
+[train] step 100 task=vqa loss=3.9293 loss_task=2.9263 aux: se_ffn_lb=1.0029
+[train] step 200 task=vqa loss=4.0743 loss_task=3.0736 aux: se_ffn_lb=1.0008
+[train] step 300 task=vqa loss=3.3038 loss_task=2.3013 aux: se_ffn_lb=1.0025
+[train] step 400 task=vqa loss=3.4710 loss_task=2.4699 aux: se_ffn_lb=1.0011
+[train] step 500 task=vqa loss=3.1590 loss_task=2.1561 aux: se_ffn_lb=1.0029
+[train] step 600 task=vqa loss=3.8305 loss_task=2.8285 aux: se_ffn_lb=1.0020
+[train] step 700 task=vqa loss=3.3916 loss_task=2.3917 aux: se_ffn_lb=0.9999
+[train] step 800 task=vqa loss=3.6193 loss_task=2.6187 aux: se_ffn_lb=1.0007
+[train] step 900 task=vqa loss=3.5353 loss_task=2.5333 aux: se_ffn_lb=1.0020
+Elapsed: 1h 47m 36s
+
+===== Epoch 18/60 =====
+[Curriculum] Fading: NONE | SNR: U(11.7, 18.0) | Temp: 1.62 | BW Penalty: 0.14
+[train] step 0 task=vid_cls loss=1.2911 loss_task=0.2927 aux: se_ffn_lb=0.9983
+[train] step 100 task=vqa loss=3.2209 loss_task=2.2202 aux: se_ffn_lb=1.0008
+[train] step 200 task=vqa loss=2.7595 loss_task=1.7549 aux: se_ffn_lb=1.0046
+[train] step 300 task=vqa loss=4.0839 loss_task=3.0811 aux: se_ffn_lb=1.0028
+[train] step 400 task=vqa loss=3.2465 loss_task=2.2439 aux: se_ffn_lb=1.0026
+[train] step 500 task=vqa loss=3.2958 loss_task=2.2948 aux: se_ffn_lb=1.0010
+[train] step 600 task=vqa loss=3.5854 loss_task=2.5842 aux: se_ffn_lb=1.0012
+[train] step 700 task=vqa loss=3.0486 loss_task=2.0438 aux: se_ffn_lb=1.0048
+[train] step 800 task=vid_cls loss=1.1936 loss_task=0.1930 aux: se_ffn_lb=1.0006
+[train] step 900 task=vqa loss=3.4274 loss_task=2.4253 aux: se_ffn_lb=1.0021
+Elapsed: 1h 57m 27s
+
+===== Epoch 19/60 =====
+[Curriculum] Fading: NONE | SNR: U(11.1, 18.0) | Temp: 1.52 | BW Penalty: 0.16
+[train] step 0 task=vqa loss=2.8072 loss_task=1.8073 aux: se_ffn_lb=1.0000
+[train] step 100 task=vqa loss=3.5704 loss_task=2.5697 aux: se_ffn_lb=1.0007
+[train] step 200 task=vid_cls loss=1.3779 loss_task=0.3740 aux: se_ffn_lb=1.0039
+[train] step 300 task=vqa loss=3.5693 loss_task=2.5653 aux: se_ffn_lb=1.0040
+[train] step 400 task=vid_cls loss=1.3533 loss_task=0.3505 aux: se_ffn_lb=1.0027
+[train] step 500 task=vqa loss=3.2686 loss_task=2.2661 aux: se_ffn_lb=1.0025
+[train] step 600 task=vqa loss=3.6479 loss_task=2.6469 aux: se_ffn_lb=1.0009
+[train] step 700 task=vqa loss=3.5831 loss_task=2.5806 aux: se_ffn_lb=1.0025
+[train] step 800 task=vqa loss=3.1999 loss_task=2.1995 aux: se_ffn_lb=1.0003
+[train] step 900 task=vqa loss=3.1255 loss_task=2.1225 aux: se_ffn_lb=1.0030
+Elapsed: 2h 3m 33s
+
+===== Epoch 20/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.4, 18.0) | Temp: 1.42 | BW Penalty: 0.18
+[train] step 0 task=vqa loss=3.5707 loss_task=2.5690 aux: se_ffn_lb=1.0017
+[train] step 100 task=txt_cls loss=1.4364 loss_task=0.4140 aux: se_ffn_lb=1.0224
+[train] step 200 task=vqa loss=3.4600 loss_task=2.4569 aux: se_ffn_lb=1.0031
+[train] step 300 task=vqa loss=2.7910 loss_task=1.7894 aux: se_ffn_lb=1.0016
+[train] step 400 task=vqa loss=4.1152 loss_task=3.1138 aux: se_ffn_lb=1.0014
+[train] step 500 task=vqa loss=3.3692 loss_task=2.3663 aux: se_ffn_lb=1.0029
+[train] step 600 task=vqa loss=3.6080 loss_task=2.6078 aux: se_ffn_lb=1.0002
+[train] step 700 task=txt_cls loss=1.6614 loss_task=0.6548 aux: se_ffn_lb=1.0066
+[train] step 800 task=vqa loss=3.7468 loss_task=2.7452 aux: se_ffn_lb=1.0016
+[train] step 900 task=vqa loss=3.6785 loss_task=2.6745 aux: se_ffn_lb=1.0040
+Elapsed: 2h 6m 27s
+
+===== Evaluation Results =====
+  [vqa] loss = 3.8397, task_loss = 2.8331, Acc = 38.80%
+  [vid_cls] loss = 1.4402, task_loss = 0.4385, Acc = 80.61%
+  [txt_cls] loss = 1.1950, task_loss = 0.1767, Acc = 84.25%
+==============================
+
+
+===== Epoch 21/60 =====
+[Curriculum] Fading: NONE | SNR: U(9.8, 18.0) | Temp: 1.33 | BW Penalty: 0.20
+[train] step 0 task=vqa loss=3.4689 loss_task=2.4684 aux: se_ffn_lb=1.0005
+[train] step 100 task=vqa loss=3.6234 loss_task=2.6218 aux: se_ffn_lb=1.0017
+[train] step 200 task=vqa loss=3.7499 loss_task=2.7474 aux: se_ffn_lb=1.0025
+[train] step 300 task=vqa loss=3.4055 loss_task=2.4023 aux: se_ffn_lb=1.0032
+[train] step 400 task=vqa loss=2.8683 loss_task=1.8661 aux: se_ffn_lb=1.0022
+[train] step 500 task=vqa loss=3.2987 loss_task=2.2952 aux: se_ffn_lb=1.0034
+[train] step 600 task=vqa loss=3.2794 loss_task=2.2782 aux: se_ffn_lb=1.0012
+[train] step 700 task=vqa loss=3.1462 loss_task=2.1414 aux: se_ffn_lb=1.0049
+[train] step 800 task=vqa loss=3.2638 loss_task=2.2627 aux: se_ffn_lb=1.0011
+[train] step 900 task=vid_cls loss=1.4105 loss_task=0.4094 aux: se_ffn_lb=1.0011
+Elapsed: 2h 10m 6s
+
+===== Epoch 22/60 =====
+[Curriculum] Fading: NONE | SNR: U(9.2, 18.0) | Temp: 1.24 | BW Penalty: 0.22
+[train] step 0 task=vqa loss=3.5282 loss_task=2.5267 aux: se_ffn_lb=1.0015
+[train] step 100 task=vqa loss=3.3061 loss_task=2.3020 aux: se_ffn_lb=1.0041
+[train] step 200 task=vid_cls loss=1.3982 loss_task=0.3932 aux: se_ffn_lb=1.0050
+[train] step 300 task=vqa loss=2.7326 loss_task=1.7282 aux: se_ffn_lb=1.0044
+[train] step 400 task=vqa loss=3.5019 loss_task=2.5013 aux: se_ffn_lb=1.0006
+[train] step 500 task=vqa loss=3.4728 loss_task=2.4721 aux: se_ffn_lb=1.0007
+[train] step 600 task=vqa loss=2.8854 loss_task=1.8797 aux: se_ffn_lb=1.0057
+[train] step 700 task=vqa loss=3.6858 loss_task=2.6840 aux: se_ffn_lb=1.0017
+[train] step 800 task=vqa loss=3.4766 loss_task=2.4739 aux: se_ffn_lb=1.0028
+[train] step 900 task=vqa loss=3.3914 loss_task=2.3900 aux: se_ffn_lb=1.0013
+Elapsed: 2h 13m 0s
+
+===== Epoch 23/60 =====
+[Curriculum] Fading: NONE | SNR: U(8.5, 18.0) | Temp: 1.16 | BW Penalty: 0.24
+[train] step 0 task=vqa loss=2.9958 loss_task=1.9949 aux: se_ffn_lb=1.0010
+[train] step 100 task=vqa loss=3.3449 loss_task=2.3417 aux: se_ffn_lb=1.0031
+[train] step 200 task=vqa loss=3.3138 loss_task=2.3121 aux: se_ffn_lb=1.0017
+[train] step 300 task=vqa loss=2.9130 loss_task=1.9092 aux: se_ffn_lb=1.0038
+[train] step 400 task=vqa loss=3.6585 loss_task=2.6572 aux: se_ffn_lb=1.0013
+[train] step 500 task=vqa loss=2.8622 loss_task=1.8554 aux: se_ffn_lb=1.0068
+[train] step 600 task=vqa loss=3.2939 loss_task=2.2908 aux: se_ffn_lb=1.0032
+[train] step 700 task=vqa loss=3.4623 loss_task=2.4571 aux: se_ffn_lb=1.0051
+[train] step 800 task=vqa loss=3.2733 loss_task=2.2702 aux: se_ffn_lb=1.0031
+[train] step 900 task=txt_cls loss=1.3959 loss_task=0.3909 aux: se_ffn_lb=1.0050
+Elapsed: 2h 16m 4s
+
+===== Epoch 24/60 =====
+[Curriculum] Fading: NONE | SNR: U(7.9, 18.0) | Temp: 1.09 | BW Penalty: 0.26
+[train] step 0 task=vqa loss=2.9788 loss_task=1.9761 aux: se_ffn_lb=1.0027
+[train] step 100 task=vqa loss=3.4712 loss_task=2.4704 aux: se_ffn_lb=1.0008
+[train] step 200 task=vqa loss=3.4995 loss_task=2.4984 aux: se_ffn_lb=1.0011
+[train] step 300 task=vqa loss=3.4265 loss_task=2.4217 aux: se_ffn_lb=1.0048
+[train] step 400 task=vqa loss=3.1999 loss_task=2.1967 aux: se_ffn_lb=1.0032
+[train] step 500 task=vqa loss=3.2073 loss_task=2.2067 aux: se_ffn_lb=1.0006
+[train] step 600 task=vqa loss=3.5305 loss_task=2.5253 aux: se_ffn_lb=1.0052
+[train] step 700 task=vqa loss=3.2317 loss_task=2.2265 aux: se_ffn_lb=1.0052
+[train] step 800 task=vqa loss=3.5539 loss_task=2.5529 aux: se_ffn_lb=1.0010
+[train] step 900 task=vqa loss=2.8677 loss_task=1.8604 aux: se_ffn_lb=1.0073
+Elapsed: 2h 20m 5s
+
+===== Epoch 25/60 =====
+[Curriculum] Fading: NONE | SNR: U(7.2, 18.0) | Temp: 1.02 | BW Penalty: 0.28
+[train] step 0 task=vqa loss=3.4342 loss_task=2.4326 aux: se_ffn_lb=1.0016
+[train] step 100 task=txt_cls loss=1.4841 loss_task=0.4736 aux: se_ffn_lb=1.0105
+[train] step 200 task=txt_cls loss=1.5334 loss_task=0.5203 aux: se_ffn_lb=1.0131
+[train] step 300 task=vid_cls loss=1.2147 loss_task=0.2135 aux: se_ffn_lb=1.0012
+[train] step 400 task=txt_cls loss=1.6912 loss_task=0.6758 aux: se_ffn_lb=1.0154
+[train] step 500 task=vqa loss=3.2640 loss_task=2.2607 aux: se_ffn_lb=1.0033
+[train] step 600 task=vqa loss=3.2952 loss_task=2.2917 aux: se_ffn_lb=1.0035
+[train] step 700 task=vqa loss=3.6043 loss_task=2.6013 aux: se_ffn_lb=1.0030
+[train] step 800 task=txt_cls loss=1.4876 loss_task=0.4773 aux: se_ffn_lb=1.0103
+[train] step 900 task=vid_cls loss=1.2937 loss_task=0.2897 aux: se_ffn_lb=1.0040
+Elapsed: 2h 23m 17s
+
+===== Evaluation Results =====
+  [vid_cls] loss = 1.5601, task_loss = 0.5520, Acc = 79.72%
+  [txt_cls] loss = 1.2528, task_loss = 0.2376, Acc = 85.57%
+  [vqa] loss = 3.8612, task_loss = 2.8530, Acc = 39.83%
+==============================
+
+
+===== Epoch 26/60 =====
+[Curriculum] Fading: NONE | SNR: U(6.6, 18.0) | Temp: 0.95 | BW Penalty: 0.30
+[train] step 0 task=vqa loss=3.2500 loss_task=2.2480 aux: se_ffn_lb=1.0019
+[train] step 100 task=vqa loss=3.2335 loss_task=2.2313 aux: se_ffn_lb=1.0022
+[train] step 200 task=vid_cls loss=1.2590 loss_task=0.2573 aux: se_ffn_lb=1.0017
+[train] step 300 task=vqa loss=3.1631 loss_task=2.1607 aux: se_ffn_lb=1.0024
+[train] step 400 task=vqa loss=3.3217 loss_task=2.3201 aux: se_ffn_lb=1.0016
+[train] step 500 task=vqa loss=3.2684 loss_task=2.2635 aux: se_ffn_lb=1.0049
+[train] step 600 task=vqa loss=3.6971 loss_task=2.6910 aux: se_ffn_lb=1.0061
+[train] step 700 task=vqa loss=3.5206 loss_task=2.5165 aux: se_ffn_lb=1.0041
+[train] step 800 task=vqa loss=3.6132 loss_task=2.6105 aux: se_ffn_lb=1.0027
+[train] step 900 task=vqa loss=3.4928 loss_task=2.4886 aux: se_ffn_lb=1.0041
+Elapsed: 2h 26m 55s
+
+===== Epoch 27/60 =====
+[Curriculum] Fading: NONE | SNR: U(6.0, 18.0) | Temp: 0.89 | BW Penalty: 0.32
+[train] step 0 task=vqa loss=3.1091 loss_task=2.1076 aux: se_ffn_lb=1.0015
+[train] step 100 task=txt_cls loss=1.4115 loss_task=0.4046 aux: se_ffn_lb=1.0069
+[train] step 200 task=vqa loss=4.4199 loss_task=3.4188 aux: se_ffn_lb=1.0011
+[train] step 300 task=vqa loss=2.9882 loss_task=1.9840 aux: se_ffn_lb=1.0042
+[train] step 400 task=vqa loss=3.4431 loss_task=2.4404 aux: se_ffn_lb=1.0027
+[train] step 500 task=txt_cls loss=1.4272 loss_task=0.4157 aux: se_ffn_lb=1.0115
+[train] step 600 task=vqa loss=3.5911 loss_task=2.5872 aux: se_ffn_lb=1.0039
+[train] step 700 task=vqa loss=3.3673 loss_task=2.3635 aux: se_ffn_lb=1.0039
+[train] step 800 task=vqa loss=3.1482 loss_task=2.1469 aux: se_ffn_lb=1.0012
+[train] step 900 task=vqa loss=3.7332 loss_task=2.7320 aux: se_ffn_lb=1.0012
+Elapsed: 2h 32m 21s
+
+===== Epoch 28/60 =====
+[Curriculum] Fading: NONE | SNR: U(5.3, 18.0) | Temp: 0.83 | BW Penalty: 0.34
+[train] step 0 task=vqa loss=2.9707 loss_task=1.9692 aux: se_ffn_lb=1.0015
+[train] step 100 task=vqa loss=3.6851 loss_task=2.6818 aux: se_ffn_lb=1.0033
+[train] step 200 task=vqa loss=2.9301 loss_task=1.9271 aux: se_ffn_lb=1.0030
+[train] step 300 task=vqa loss=3.1410 loss_task=2.1390 aux: se_ffn_lb=1.0020
+[train] step 400 task=vqa loss=3.0624 loss_task=2.0612 aux: se_ffn_lb=1.0012
+[train] step 500 task=vqa loss=3.2173 loss_task=2.2147 aux: se_ffn_lb=1.0026
+[train] step 600 task=vqa loss=3.4908 loss_task=2.4847 aux: se_ffn_lb=1.0061
+[train] step 700 task=vqa loss=2.8121 loss_task=1.8095 aux: se_ffn_lb=1.0026
+[train] step 800 task=vqa loss=3.4547 loss_task=2.4535 aux: se_ffn_lb=1.0011
+[train] step 900 task=vqa loss=3.3782 loss_task=2.3752 aux: se_ffn_lb=1.0029
+Elapsed: 2h 38m 49s
+
+===== Epoch 29/60 =====
+[Curriculum] Fading: NONE | SNR: U(4.7, 18.0) | Temp: 0.78 | BW Penalty: 0.36
+[train] step 0 task=txt_cls loss=1.4094 loss_task=0.4009 aux: se_ffn_lb=1.0084
+[train] step 100 task=vid_cls loss=1.1504 loss_task=0.1464 aux: se_ffn_lb=1.0040
+[train] step 200 task=vqa loss=3.1299 loss_task=2.1270 aux: se_ffn_lb=1.0029
+[train] step 300 task=vqa loss=2.8143 loss_task=1.8120 aux: se_ffn_lb=1.0023
+[train] step 400 task=vqa loss=3.9410 loss_task=2.9394 aux: se_ffn_lb=1.0016
+[train] step 500 task=txt_cls loss=1.3690 loss_task=0.3579 aux: se_ffn_lb=1.0111
+[train] step 600 task=vqa loss=2.9108 loss_task=1.9082 aux: se_ffn_lb=1.0026
+[train] step 700 task=vqa loss=2.9720 loss_task=1.9668 aux: se_ffn_lb=1.0053
+[train] step 800 task=vqa loss=3.8144 loss_task=2.8082 aux: se_ffn_lb=1.0062
+[train] step 900 task=vqa loss=3.2372 loss_task=2.2354 aux: se_ffn_lb=1.0018
+Elapsed: 2h 45m 16s
+
+===== Epoch 30/60 =====
+[Curriculum] Fading: NONE | SNR: U(4.1, 18.0) | Temp: 0.73 | BW Penalty: 0.38
+[train] step 0 task=vqa loss=3.2457 loss_task=2.2401 aux: se_ffn_lb=1.0057
+[train] step 100 task=vid_cls loss=1.2144 loss_task=0.2151 aux: se_ffn_lb=0.9993
+[train] step 200 task=vqa loss=3.9735 loss_task=2.9726 aux: se_ffn_lb=1.0010
+[train] step 300 task=vqa loss=3.3074 loss_task=2.3047 aux: se_ffn_lb=1.0027
+[train] step 400 task=vqa loss=3.6871 loss_task=2.6832 aux: se_ffn_lb=1.0038
+[train] step 500 task=vqa loss=3.1443 loss_task=2.1335 aux: se_ffn_lb=1.0108
+[train] step 600 task=txt_cls loss=1.4088 loss_task=0.4065 aux: se_ffn_lb=1.0023
+[train] step 700 task=vqa loss=3.7022 loss_task=2.6985 aux: se_ffn_lb=1.0036
+[train] step 800 task=vqa loss=3.5800 loss_task=2.5784 aux: se_ffn_lb=1.0015
+[train] step 900 task=vqa loss=2.4884 loss_task=1.4873 aux: se_ffn_lb=1.0011
+Elapsed: 2h 51m 33s
+
+===== Evaluation Results =====
+  [txt_cls] loss = 1.6261, task_loss = 0.6110, Acc = 83.46%
+  [vid_cls] loss = 1.5898, task_loss = 0.5870, Acc = 78.79%
+  [vqa] loss = 3.8828, task_loss = 2.8751, Acc = 39.48%
+==============================
+
+
+===== Epoch 31/60 =====
+[Curriculum] Fading: RICIAN | SNR: U(-8.0, 18.0) | Temp: 0.68 | BW Penalty: 0.40
+[train] step 0 task=vqa loss=3.5005 loss_task=2.4982 aux: se_ffn_lb=1.0023
+[train] step 100 task=vqa loss=3.7576 loss_task=2.7530 aux: se_ffn_lb=1.0046
+[train] step 200 task=vqa loss=3.3036 loss_task=2.3037 aux: se_ffn_lb=0.9999
+[train] step 300 task=vqa loss=3.2802 loss_task=2.2777 aux: se_ffn_lb=1.0025
+[train] step 400 task=vid_cls loss=1.2270 loss_task=0.2239 aux: se_ffn_lb=1.0031
+[train] step 500 task=vqa loss=2.7678 loss_task=1.7669 aux: se_ffn_lb=1.0009
+[train] step 600 task=vqa loss=2.8304 loss_task=1.8287 aux: se_ffn_lb=1.0016
+[train] step 700 task=vqa loss=3.7260 loss_task=2.7180 aux: se_ffn_lb=1.0080
+[train] step 800 task=vqa loss=2.8441 loss_task=1.8399 aux: se_ffn_lb=1.0042
+[train] step 900 task=vqa loss=3.0647 loss_task=2.0641 aux: se_ffn_lb=1.0006
+Elapsed: 2h 59m 58s
+
+===== Epoch 32/60 =====
+[Curriculum] Fading: RICIAN | SNR: U(-8.0, 18.0) | Temp: 0.64 | BW Penalty: 0.42
+[train] step 0 task=vid_cls loss=1.1961 loss_task=0.1919 aux: se_ffn_lb=1.0042
+[train] step 100 task=vid_cls loss=1.4375 loss_task=0.4318 aux: se_ffn_lb=1.0058
+[train] step 200 task=txt_cls loss=1.4626 loss_task=0.4592 aux: se_ffn_lb=1.0033
+[train] step 300 task=vid_cls loss=1.3096 loss_task=0.3092 aux: se_ffn_lb=1.0004
+[train] step 400 task=vqa loss=2.9522 loss_task=1.9472 aux: se_ffn_lb=1.0050
+[train] step 500 task=vqa loss=3.5450 loss_task=2.5443 aux: se_ffn_lb=1.0007
+[train] step 600 task=vqa loss=3.0552 loss_task=2.0514 aux: se_ffn_lb=1.0038
+[train] step 700 task=vid_cls loss=1.4270 loss_task=0.4244 aux: se_ffn_lb=1.0025
+[train] step 800 task=vqa loss=3.0563 loss_task=2.0529 aux: se_ffn_lb=1.0034
+[train] step 900 task=vqa loss=3.3065 loss_task=2.3003 aux: se_ffn_lb=1.0062
+Elapsed: 3h 6m 16s
+
+===== Epoch 33/60 =====
+[Curriculum] Fading: RICIAN | SNR: U(-8.0, 18.0) | Temp: 0.60 | BW Penalty: 0.44
+[train] step 0 task=vqa loss=3.0622 loss_task=2.0610 aux: se_ffn_lb=1.0012
+[train] step 100 task=vqa loss=3.1983 loss_task=2.1963 aux: se_ffn_lb=1.0020
+[train] step 200 task=vqa loss=3.0351 loss_task=2.0319 aux: se_ffn_lb=1.0032
+[train] step 300 task=vid_cls loss=1.2025 loss_task=0.2021 aux: se_ffn_lb=1.0004
+[train] step 400 task=vqa loss=2.9485 loss_task=1.9464 aux: se_ffn_lb=1.0021
+[train] step 500 task=vqa loss=3.0751 loss_task=2.0734 aux: se_ffn_lb=1.0017
+[train] step 600 task=vqa loss=2.9758 loss_task=1.9742 aux: se_ffn_lb=1.0016
+[train] step 700 task=vqa loss=3.3707 loss_task=2.3705 aux: se_ffn_lb=1.0002
+[train] step 800 task=vid_cls loss=1.1473 loss_task=0.1477 aux: se_ffn_lb=0.9995
+[train] step 900 task=vqa loss=3.2208 loss_task=2.2174 aux: se_ffn_lb=1.0034
+Elapsed: 3h 12m 38s
+
+===== Epoch 34/60 =====
+[Curriculum] Fading: RICIAN | SNR: U(-8.0, 18.0) | Temp: 0.56 | BW Penalty: 0.46
+[train] step 0 task=vid_cls loss=1.1160 loss_task=0.1141 aux: se_ffn_lb=1.0019
+[train] step 100 task=vid_cls loss=1.2923 loss_task=0.2915 aux: se_ffn_lb=1.0008
+[train] step 200 task=vqa loss=3.1539 loss_task=2.1502 aux: se_ffn_lb=1.0037
+[train] step 300 task=vqa loss=4.1167 loss_task=3.1108 aux: se_ffn_lb=1.0058
+[train] step 400 task=vqa loss=3.1988 loss_task=2.1956 aux: se_ffn_lb=1.0032
+[train] step 500 task=vqa loss=3.3095 loss_task=2.3069 aux: se_ffn_lb=1.0026
+[train] step 600 task=vqa loss=3.2662 loss_task=2.2632 aux: se_ffn_lb=1.0030
+[train] step 700 task=vqa loss=4.0625 loss_task=3.0603 aux: se_ffn_lb=1.0022
+[train] step 800 task=vqa loss=3.5782 loss_task=2.5767 aux: se_ffn_lb=1.0015
+[train] step 900 task=vqa loss=2.9424 loss_task=1.9367 aux: se_ffn_lb=1.0058
+Elapsed: 3h 18m 56s
+
+===== Epoch 35/60 =====
+[Curriculum] Fading: RAYLEIGH | SNR: U(-8.0, 18.0) | Temp: 0.52 | BW Penalty: 0.48
+[train] step 0 task=vqa loss=3.5331 loss_task=2.5323 aux: se_ffn_lb=1.0008
+[train] step 100 task=vqa loss=2.9124 loss_task=1.9095 aux: se_ffn_lb=1.0029
+[train] step 200 task=vqa loss=3.7551 loss_task=2.7545 aux: se_ffn_lb=1.0007
+[train] step 300 task=vqa loss=2.8045 loss_task=1.8024 aux: se_ffn_lb=1.0021
+[train] step 400 task=vqa loss=3.5941 loss_task=2.5929 aux: se_ffn_lb=1.0013
+[train] step 500 task=vqa loss=2.7466 loss_task=1.7455 aux: se_ffn_lb=1.0011
+[train] step 600 task=vid_cls loss=1.3322 loss_task=0.3291 aux: se_ffn_lb=1.0031
+[train] step 700 task=vqa loss=3.0776 loss_task=2.0704 aux: se_ffn_lb=1.0072
+[train] step 800 task=vid_cls loss=1.2510 loss_task=0.2463 aux: se_ffn_lb=1.0047
+[train] step 900 task=vqa loss=3.2834 loss_task=2.2799 aux: se_ffn_lb=1.0036
+Elapsed: 3h 25m 19s
+
+===== Evaluation Results =====
+  [txt_cls] loss = 1.3375, task_loss = 0.3160, Acc = 85.80%
+  [vqa] loss = 3.7917, task_loss = 2.7851, Acc = 41.15%
+  [vid_cls] loss = 1.6784, task_loss = 0.6720, Acc = 79.11%
+==============================
+
+
+===== Epoch 36/60 =====
+[Curriculum] Fading: RICIAN | SNR: U(-8.0, 18.0) | Temp: 0.49 | BW Penalty: 0.50
+[train] step 0 task=vqa loss=3.7366 loss_task=2.7353 aux: se_ffn_lb=1.0013
+[train] step 100 task=vid_cls loss=1.1938 loss_task=0.1891 aux: se_ffn_lb=1.0046
+[train] step 200 task=vid_cls loss=1.2632 loss_task=0.2589 aux: se_ffn_lb=1.0043
+[train] step 300 task=vqa loss=3.6351 loss_task=2.6327 aux: se_ffn_lb=1.0024
+[train] step 400 task=vqa loss=3.1753 loss_task=2.1707 aux: se_ffn_lb=1.0047
+[train] step 500 task=vqa loss=2.8073 loss_task=1.8043 aux: se_ffn_lb=1.0030
+[train] step 600 task=vqa loss=2.5029 loss_task=1.5006 aux: se_ffn_lb=1.0023
+[train] step 700 task=vqa loss=3.5094 loss_task=2.5087 aux: se_ffn_lb=1.0007
+[train] step 800 task=vqa loss=2.8350 loss_task=1.8328 aux: se_ffn_lb=1.0023
+[train] step 900 task=vqa loss=3.1621 loss_task=2.1596 aux: se_ffn_lb=1.0025
+Elapsed: 3h 33m 46s
+
+===== Epoch 37/60 =====
+[Curriculum] Fading: RAYLEIGH | SNR: U(-8.0, 18.0) | Temp: 0.46 | BW Penalty: 0.52
+[train] step 0 task=vqa loss=2.9116 loss_task=1.9078 aux: se_ffn_lb=1.0038
+[train] step 100 task=vqa loss=3.6887 loss_task=2.6889 aux: se_ffn_lb=0.9998
+[train] step 200 task=vqa loss=3.3499 loss_task=2.3484 aux: se_ffn_lb=1.0016
+[train] step 300 task=vqa loss=3.0747 loss_task=2.0745 aux: se_ffn_lb=1.0001
+[train] step 400 task=vqa loss=2.9890 loss_task=1.9859 aux: se_ffn_lb=1.0031
+[train] step 500 task=vid_cls loss=1.1753 loss_task=0.1738 aux: se_ffn_lb=1.0015
+[train] step 600 task=vqa loss=3.6119 loss_task=2.6094 aux: se_ffn_lb=1.0024
+[train] step 700 task=vqa loss=3.3820 loss_task=2.3797 aux: se_ffn_lb=1.0023
+[train] step 800 task=txt_cls loss=1.4414 loss_task=0.4351 aux: se_ffn_lb=1.0064
+[train] step 900 task=vqa loss=2.9277 loss_task=1.9272 aux: se_ffn_lb=1.0005
+Elapsed: 3h 40m 3s
+
+===== Epoch 38/60 =====
+[Curriculum] Fading: RICIAN | SNR: U(-8.0, 18.0) | Temp: 0.43 | BW Penalty: 0.54
+[train] step 0 task=vqa loss=3.2178 loss_task=2.2149 aux: se_ffn_lb=1.0030
+[train] step 100 task=vqa loss=3.0895 loss_task=2.0875 aux: se_ffn_lb=1.0019
+[train] step 200 task=vqa loss=2.6305 loss_task=1.6276 aux: se_ffn_lb=1.0028
+[train] step 300 task=vqa loss=3.3107 loss_task=2.3073 aux: se_ffn_lb=1.0034
+[train] step 400 task=vqa loss=2.8982 loss_task=1.8942 aux: se_ffn_lb=1.0039
+[train] step 500 task=vqa loss=3.1708 loss_task=2.1693 aux: se_ffn_lb=1.0014
+[train] step 600 task=vqa loss=3.2898 loss_task=2.2872 aux: se_ffn_lb=1.0025
+[train] step 700 task=vqa loss=2.9689 loss_task=1.9660 aux: se_ffn_lb=1.0029
+[train] step 800 task=vqa loss=3.0087 loss_task=2.0059 aux: se_ffn_lb=1.0028
+[train] step 900 task=vqa loss=2.7100 loss_task=1.7069 aux: se_ffn_lb=1.0031
+Elapsed: 3h 46m 33s
+
+===== Epoch 39/60 =====
+[Curriculum] Fading: RAYLEIGH | SNR: U(-8.0, 18.0) | Temp: 0.40 | BW Penalty: 0.56
+[train] step 0 task=vqa loss=3.2823 loss_task=2.2811 aux: se_ffn_lb=1.0012
+[train] step 100 task=vqa loss=2.8774 loss_task=1.8763 aux: se_ffn_lb=1.0011
+[train] step 200 task=vid_cls loss=1.1936 loss_task=0.1923 aux: se_ffn_lb=1.0012
+[train] step 300 task=txt_cls loss=1.3979 loss_task=0.3938 aux: se_ffn_lb=1.0041
+[train] step 400 task=vqa loss=3.7523 loss_task=2.7474 aux: se_ffn_lb=1.0048
+[train] step 500 task=vqa loss=3.8754 loss_task=2.8717 aux: se_ffn_lb=1.0037
+[train] step 600 task=vqa loss=3.2215 loss_task=2.2173 aux: se_ffn_lb=1.0042
+[train] step 700 task=vqa loss=3.5207 loss_task=2.5193 aux: se_ffn_lb=1.0014
+[train] step 800 task=vqa loss=3.8759 loss_task=2.8719 aux: se_ffn_lb=1.0040
+[train] step 900 task=vid_cls loss=1.2390 loss_task=0.2346 aux: se_ffn_lb=1.0044
+Elapsed: 3h 53m 5s
+
+===== Epoch 40/60 =====
+[Curriculum] Fading: RAYLEIGH | SNR: U(-8.0, 18.0) | Temp: 0.38 | BW Penalty: 0.58
+[train] step 0 task=txt_cls loss=1.4139 loss_task=0.4042 aux: se_ffn_lb=1.0098
+[train] step 100 task=txt_cls loss=1.4403 loss_task=0.4372 aux: se_ffn_lb=1.0031
+[train] step 200 task=vqa loss=3.2180 loss_task=2.2154 aux: se_ffn_lb=1.0026
+[train] step 300 task=vqa loss=3.4344 loss_task=2.4331 aux: se_ffn_lb=1.0013
+[train] step 400 task=vqa loss=2.7614 loss_task=1.7523 aux: se_ffn_lb=1.0091
+[train] step 500 task=vqa loss=3.6404 loss_task=2.6342 aux: se_ffn_lb=1.0062
+[train] step 600 task=vqa loss=3.4128 loss_task=2.4050 aux: se_ffn_lb=1.0078
+[train] step 700 task=vqa loss=3.6922 loss_task=2.6830 aux: se_ffn_lb=1.0092
+[train] step 800 task=vqa loss=3.5697 loss_task=2.5660 aux: se_ffn_lb=1.0037
+[train] step 900 task=vqa loss=3.4702 loss_task=2.4670 aux: se_ffn_lb=1.0032
+Elapsed: 3h 59m 35s
+
+===== Evaluation Results =====
+  [txt_cls] loss = 1.2120, task_loss = 0.2006, Acc = 84.49%
+  [vqa] loss = 3.7803, task_loss = 2.7714, Acc = 41.96%
+  [vid_cls] loss = 1.7187, task_loss = 0.7155, Acc = 79.07%
+==============================
+
+
+===== Epoch 41/60 =====
+[Curriculum] Fading: RAYLEIGH | SNR: U(-8.0, 18.0) | Temp: 0.35 | BW Penalty: 0.60
+[train] step 0 task=vqa loss=3.2851 loss_task=2.2804 aux: se_ffn_lb=1.0047
+[train] step 100 task=vqa loss=2.8122 loss_task=1.8109 aux: se_ffn_lb=1.0013
+[train] step 200 task=vqa loss=2.6607 loss_task=1.6600 aux: se_ffn_lb=1.0007
+[train] step 300 task=vqa loss=3.0529 loss_task=2.0522 aux: se_ffn_lb=1.0007
+[train] step 400 task=vqa loss=3.5531 loss_task=2.5487 aux: se_ffn_lb=1.0044
+[train] step 500 task=vqa loss=3.1674 loss_task=2.1659 aux: se_ffn_lb=1.0014
+[train] step 600 task=vqa loss=2.9889 loss_task=1.9862 aux: se_ffn_lb=1.0027
+[train] step 700 task=vqa loss=3.4442 loss_task=2.4377 aux: se_ffn_lb=1.0066
+[train] step 800 task=vqa loss=3.6142 loss_task=2.6105 aux: se_ffn_lb=1.0036
+[train] step 900 task=vqa loss=3.2793 loss_task=2.2737 aux: se_ffn_lb=1.0057
+Elapsed: 4h 8m 9s
+
+===== Epoch 42/60 =====
+[Curriculum] Fading: RAYLEIGH | SNR: U(-8.0, 18.0) | Temp: 0.33 | BW Penalty: 0.62
+[train] step 0 task=vqa loss=3.0742 loss_task=2.0714 aux: se_ffn_lb=1.0028
+[train] step 100 task=vqa loss=3.0373 loss_task=2.0355 aux: se_ffn_lb=1.0018
+[train] step 200 task=vqa loss=3.0786 loss_task=2.0745 aux: se_ffn_lb=1.0040
+[train] step 300 task=vqa loss=3.1990 loss_task=2.1935 aux: se_ffn_lb=1.0055
+[train] step 400 task=txt_cls loss=1.3680 loss_task=0.3581 aux: se_ffn_lb=1.0099
+[train] step 500 task=vqa loss=2.9737 loss_task=1.9718 aux: se_ffn_lb=1.0019
+[train] step 600 task=vid_cls loss=1.4047 loss_task=0.4002 aux: se_ffn_lb=1.0045
+[train] step 700 task=vqa loss=3.5427 loss_task=2.5405 aux: se_ffn_lb=1.0021
+[train] step 800 task=vqa loss=3.2286 loss_task=2.2255 aux: se_ffn_lb=1.0031
+[train] step 900 task=vqa loss=3.2475 loss_task=2.2432 aux: se_ffn_lb=1.0043
+Elapsed: 4h 14m 26s
+
+===== Epoch 43/60 =====
+[Curriculum] Fading: RICIAN | SNR: U(-8.0, 18.0) | Temp: 0.31 | BW Penalty: 0.64
+[train] step 0 task=vqa loss=3.2495 loss_task=2.2489 aux: se_ffn_lb=1.0006
+[train] step 100 task=vqa loss=2.9294 loss_task=1.9238 aux: se_ffn_lb=1.0056
+[train] step 200 task=vqa loss=3.6942 loss_task=2.6892 aux: se_ffn_lb=1.0050
+[train] step 300 task=vqa loss=3.1751 loss_task=2.1725 aux: se_ffn_lb=1.0026
+[train] step 400 task=vqa loss=3.1829 loss_task=2.1795 aux: se_ffn_lb=1.0035
+[train] step 500 task=vqa loss=3.2449 loss_task=2.2422 aux: se_ffn_lb=1.0027
+[train] step 600 task=vqa loss=3.1760 loss_task=2.1709 aux: se_ffn_lb=1.0051
+[train] step 700 task=vqa loss=3.3460 loss_task=2.3405 aux: se_ffn_lb=1.0054
+[train] step 800 task=vqa loss=3.8999 loss_task=2.8972 aux: se_ffn_lb=1.0026
+[train] step 900 task=vid_cls loss=1.0818 loss_task=0.0797 aux: se_ffn_lb=1.0021
+Elapsed: 4h 20m 47s
+
+===== Epoch 44/60 =====
+[Curriculum] Fading: RAYLEIGH | SNR: U(-8.0, 18.0) | Temp: 0.29 | BW Penalty: 0.66
+[train] step 0 task=vqa loss=3.5066 loss_task=2.4984 aux: se_ffn_lb=1.0082
+[train] step 100 task=vid_cls loss=1.2644 loss_task=0.2556 aux: se_ffn_lb=1.0088
+[train] step 200 task=vqa loss=2.9966 loss_task=1.9947 aux: se_ffn_lb=1.0020
+[train] step 300 task=vqa loss=3.0341 loss_task=2.0326 aux: se_ffn_lb=1.0015
+[train] step 400 task=vqa loss=3.4008 loss_task=2.4003 aux: se_ffn_lb=1.0006
+[train] step 500 task=vqa loss=3.6117 loss_task=2.6086 aux: se_ffn_lb=1.0032
+[train] step 600 task=vqa loss=2.8542 loss_task=1.8522 aux: se_ffn_lb=1.0019
+[train] step 700 task=vid_cls loss=1.0757 loss_task=0.0750 aux: se_ffn_lb=1.0007
+[train] step 800 task=vqa loss=3.1924 loss_task=2.1885 aux: se_ffn_lb=1.0039
+[train] step 900 task=vqa loss=2.8061 loss_task=1.8043 aux: se_ffn_lb=1.0018
+Elapsed: 4h 27m 7s
+
+===== Epoch 45/60 =====
+[Curriculum] Fading: RAYLEIGH | SNR: U(-8.0, 18.0) | Temp: 0.27 | BW Penalty: 0.68
+[train] step 0 task=vqa loss=3.0159 loss_task=2.0146 aux: se_ffn_lb=1.0012
+[train] step 100 task=vqa loss=3.1400 loss_task=2.1371 aux: se_ffn_lb=1.0029
+[train] step 200 task=vqa loss=2.6080 loss_task=1.6074 aux: se_ffn_lb=1.0005
+[train] step 300 task=vqa loss=2.7550 loss_task=1.7502 aux: se_ffn_lb=1.0048
+[train] step 400 task=vqa loss=2.5397 loss_task=1.5384 aux: se_ffn_lb=1.0013
+[train] step 500 task=vqa loss=2.6350 loss_task=1.6345 aux: se_ffn_lb=1.0005
+[train] step 600 task=vqa loss=3.3350 loss_task=2.3361 aux: se_ffn_lb=0.9989
+[train] step 700 task=vid_cls loss=1.0795 loss_task=0.0792 aux: se_ffn_lb=1.0003
+[train] step 800 task=vqa loss=3.1341 loss_task=2.1294 aux: se_ffn_lb=1.0047
+[train] step 900 task=vqa loss=2.8347 loss_task=1.8263 aux: se_ffn_lb=1.0083
+Elapsed: 4h 33m 23s
+
+===== Evaluation Results =====
+  [vqa] loss = 3.6969, task_loss = 2.6914, Acc = 42.14%
+  [txt_cls] loss = 1.4908, task_loss = 0.4798, Acc = 86.52%
+  [vid_cls] loss = 1.8735, task_loss = 0.8701, Acc = 78.58%
+==============================
+
+
+===== Epoch 46/60 =====
+[Curriculum] Fading: RAYLEIGH | SNR: U(-8.0, 18.0) | Temp: 0.25 | BW Penalty: 0.70
+[train] step 0 task=vqa loss=2.4503 loss_task=1.4475 aux: se_ffn_lb=1.0028
+[train] step 100 task=vqa loss=3.3825 loss_task=2.3809 aux: se_ffn_lb=1.0016
+[train] step 200 task=vqa loss=3.2181 loss_task=2.2181 aux: se_ffn_lb=1.0000
+[train] step 300 task=vqa loss=3.4394 loss_task=2.4327 aux: se_ffn_lb=1.0067
+[train] step 400 task=vqa loss=2.5557 loss_task=1.5544 aux: se_ffn_lb=1.0013
+[train] step 500 task=vqa loss=2.8961 loss_task=1.8930 aux: se_ffn_lb=1.0031
+[train] step 600 task=vqa loss=4.2297 loss_task=3.2269 aux: se_ffn_lb=1.0028
+[train] step 700 task=txt_cls loss=1.3733 loss_task=0.3711 aux: se_ffn_lb=1.0022
+[train] step 800 task=vqa loss=3.0765 loss_task=2.0752 aux: se_ffn_lb=1.0013
+[train] step 900 task=vqa loss=2.6370 loss_task=1.6351 aux: se_ffn_lb=1.0019
+Elapsed: 4h 41m 43s
+
+===== Epoch 47/60 =====
+[Curriculum] Fading: RICIAN | SNR: U(-8.0, 18.0) | Temp: 0.24 | BW Penalty: 0.72
+[train] step 0 task=vqa loss=2.8102 loss_task=1.8094 aux: se_ffn_lb=1.0007
+[train] step 100 task=vqa loss=3.4069 loss_task=2.3976 aux: se_ffn_lb=1.0092
+[train] step 200 task=vqa loss=3.1196 loss_task=2.1187 aux: se_ffn_lb=1.0008
+[train] step 300 task=vqa loss=3.3563 loss_task=2.3562 aux: se_ffn_lb=1.0001
+[train] step 400 task=vqa loss=2.6531 loss_task=1.6485 aux: se_ffn_lb=1.0046
+[train] step 500 task=vqa loss=3.1301 loss_task=2.1281 aux: se_ffn_lb=1.0019
+[train] step 600 task=vqa loss=3.6981 loss_task=2.6934 aux: se_ffn_lb=1.0046
+[train] step 700 task=vqa loss=2.8568 loss_task=1.8547 aux: se_ffn_lb=1.0022
+[train] step 800 task=vqa loss=2.7240 loss_task=1.7232 aux: se_ffn_lb=1.0008
+[train] step 900 task=vqa loss=2.9681 loss_task=1.9641 aux: se_ffn_lb=1.0040
+Elapsed: 4h 48m 8s
+
+===== Epoch 48/60 =====
+[Curriculum] Fading: RICIAN | SNR: U(-8.0, 18.0) | Temp: 0.22 | BW Penalty: 0.74
+[train] step 0 task=vqa loss=3.3277 loss_task=2.3230 aux: se_ffn_lb=1.0047
+[train] step 100 task=vqa loss=3.0698 loss_task=2.0663 aux: se_ffn_lb=1.0034
+[train] step 200 task=vqa loss=3.1061 loss_task=2.1061 aux: se_ffn_lb=1.0001
+[train] step 300 task=vqa loss=2.8898 loss_task=1.8873 aux: se_ffn_lb=1.0024
+[train] step 400 task=vqa loss=3.2785 loss_task=2.2765 aux: se_ffn_lb=1.0020
+[train] step 500 task=vid_cls loss=1.1652 loss_task=0.1637 aux: se_ffn_lb=1.0015
+[train] step 600 task=vqa loss=2.8762 loss_task=1.8754 aux: se_ffn_lb=1.0008
+[train] step 700 task=vqa loss=2.8538 loss_task=1.8494 aux: se_ffn_lb=1.0044
+[train] step 800 task=vqa loss=2.7252 loss_task=1.7239 aux: se_ffn_lb=1.0013
+[train] step 900 task=txt_cls loss=1.3426 loss_task=0.3403 aux: se_ffn_lb=1.0022
+Elapsed: 4h 54m 19s
+
+===== Epoch 49/60 =====
+[Curriculum] Fading: RICIAN | SNR: U(-8.0, 18.0) | Temp: 0.21 | BW Penalty: 0.76
+[train] step 0 task=vqa loss=3.1490 loss_task=2.1479 aux: se_ffn_lb=1.0011
+[train] step 100 task=vqa loss=2.9594 loss_task=1.9541 aux: se_ffn_lb=1.0053
+[train] step 200 task=vqa loss=3.0406 loss_task=2.0371 aux: se_ffn_lb=1.0035
+[train] step 300 task=vqa loss=3.1247 loss_task=2.1197 aux: se_ffn_lb=1.0050
+[train] step 400 task=vqa loss=2.7452 loss_task=1.7409 aux: se_ffn_lb=1.0043
+[train] step 500 task=vqa loss=3.6532 loss_task=2.6507 aux: se_ffn_lb=1.0025
+[train] step 600 task=vqa loss=3.8771 loss_task=2.8694 aux: se_ffn_lb=1.0077
+[train] step 700 task=vqa loss=2.8823 loss_task=1.8807 aux: se_ffn_lb=1.0016
+[train] step 800 task=vqa loss=2.6341 loss_task=1.6317 aux: se_ffn_lb=1.0023
+[train] step 900 task=vqa loss=2.6276 loss_task=1.6262 aux: se_ffn_lb=1.0014
+Elapsed: 5h 0m 49s
+
+===== Epoch 50/60 =====
+[Curriculum] Fading: RICIAN | SNR: U(-8.0, 18.0) | Temp: 0.19 | BW Penalty: 0.78
+[train] step 0 task=vqa loss=3.4017 loss_task=2.4004 aux: se_ffn_lb=1.0013
+[train] step 100 task=vqa loss=3.1086 loss_task=2.1076 aux: se_ffn_lb=1.0010
+[train] step 200 task=vqa loss=3.2443 loss_task=2.2419 aux: se_ffn_lb=1.0024
+[train] step 300 task=vqa loss=2.8440 loss_task=1.8420 aux: se_ffn_lb=1.0020
+[train] step 400 task=vqa loss=2.8969 loss_task=1.8945 aux: se_ffn_lb=1.0024
+[train] step 500 task=vqa loss=3.4248 loss_task=2.4224 aux: se_ffn_lb=1.0024
+[train] step 600 task=vqa loss=3.2239 loss_task=2.2180 aux: se_ffn_lb=1.0058
+[train] step 700 task=vqa loss=2.3402 loss_task=1.3379 aux: se_ffn_lb=1.0022
+[train] step 800 task=vqa loss=3.1352 loss_task=2.1330 aux: se_ffn_lb=1.0023
+[train] step 900 task=vqa loss=3.4380 loss_task=2.4347 aux: se_ffn_lb=1.0033
+Elapsed: 5h 7m 18s
+
+===== Evaluation Results =====
+  [vid_cls] loss = 1.8899, task_loss = 0.8872, Acc = 78.19%
+  [txt_cls] loss = 1.3665, task_loss = 0.3606, Acc = 87.31%
+  [vqa] loss = 3.6819, task_loss = 2.6752, Acc = 42.41%
+==============================
+
+
+===== Epoch 51/60 =====
+[Curriculum] Fading: RAYLEIGH | SNR: U(-8.0, 18.0) | Temp: 0.18 | BW Penalty: 0.80
+[train] step 0 task=vid_cls loss=1.1483 loss_task=0.1473 aux: se_ffn_lb=1.0010
+[train] step 100 task=vid_cls loss=1.2198 loss_task=0.2193 aux: se_ffn_lb=1.0005
+[train] step 200 task=vqa loss=2.5210 loss_task=1.5187 aux: se_ffn_lb=1.0023
+[train] step 300 task=vqa loss=3.8005 loss_task=2.7982 aux: se_ffn_lb=1.0023
+[train] step 400 task=vqa loss=2.8956 loss_task=1.8953 aux: se_ffn_lb=1.0003
+[train] step 500 task=vqa loss=3.1027 loss_task=2.0974 aux: se_ffn_lb=1.0053
+[train] step 600 task=vqa loss=2.3977 loss_task=1.3968 aux: se_ffn_lb=1.0009
+[train] step 700 task=vqa loss=2.7653 loss_task=1.7643 aux: se_ffn_lb=1.0010
+[train] step 800 task=vid_cls loss=1.0804 loss_task=0.0800 aux: se_ffn_lb=1.0004
+[train] step 900 task=vqa loss=3.0178 loss_task=2.0140 aux: se_ffn_lb=1.0037
+Elapsed: 5h 15m 20s
+
+===== Epoch 52/60 =====
+[Curriculum] Fading: RICIAN | SNR: U(-8.0, 18.0) | Temp: 0.17 | BW Penalty: 0.82
+[train] step 0 task=vqa loss=2.8604 loss_task=1.8592 aux: se_ffn_lb=1.0012
+[train] step 100 task=vqa loss=2.7518 loss_task=1.7485 aux: se_ffn_lb=1.0033
+[train] step 200 task=vqa loss=2.9062 loss_task=1.9012 aux: se_ffn_lb=1.0050
+[train] step 300 task=vqa loss=3.4594 loss_task=2.4577 aux: se_ffn_lb=1.0017
+[train] step 400 task=vqa loss=3.1174 loss_task=2.1175 aux: se_ffn_lb=1.0000
+[train] step 500 task=vid_cls loss=1.0117 loss_task=0.0089 aux: se_ffn_lb=1.0028
+[train] step 600 task=vqa loss=2.9039 loss_task=1.9025 aux: se_ffn_lb=1.0014
+[train] step 700 task=vqa loss=3.0195 loss_task=2.0151 aux: se_ffn_lb=1.0044
+[train] step 800 task=vqa loss=2.5755 loss_task=1.5737 aux: se_ffn_lb=1.0018
+[train] step 900 task=vqa loss=2.9228 loss_task=1.9208 aux: se_ffn_lb=1.0020
+Elapsed: 5h 21m 51s
+
+===== Epoch 53/60 =====
+[Curriculum] Fading: RICIAN | SNR: U(-8.0, 18.0) | Temp: 0.16 | BW Penalty: 0.84
+[train] step 0 task=vqa loss=3.1798 loss_task=2.1782 aux: se_ffn_lb=1.0016
+[train] step 100 task=vqa loss=2.7315 loss_task=1.7285 aux: se_ffn_lb=1.0030
+[train] step 200 task=vqa loss=2.7720 loss_task=1.7716 aux: se_ffn_lb=1.0004
+[train] step 300 task=vqa loss=2.9132 loss_task=1.9108 aux: se_ffn_lb=1.0025
+[train] step 400 task=vqa loss=3.1831 loss_task=2.1777 aux: se_ffn_lb=1.0053
+[train] step 500 task=vqa loss=3.1586 loss_task=2.1537 aux: se_ffn_lb=1.0048
+[train] step 600 task=vqa loss=3.5026 loss_task=2.4949 aux: se_ffn_lb=1.0078
+[train] step 700 task=vqa loss=3.1146 loss_task=2.1137 aux: se_ffn_lb=1.0009
+[train] step 800 task=vqa loss=2.6101 loss_task=1.6063 aux: se_ffn_lb=1.0038
+[train] step 900 task=txt_cls loss=1.3846 loss_task=0.3818 aux: se_ffn_lb=1.0027
+Elapsed: 5h 28m 9s
+
+===== Epoch 54/60 =====
+[Curriculum] Fading: RICIAN | SNR: U(-8.0, 18.0) | Temp: 0.15 | BW Penalty: 0.86
+[train] step 0 task=vqa loss=2.8114 loss_task=1.8055 aux: se_ffn_lb=1.0058
+[train] step 100 task=vqa loss=2.2383 loss_task=1.2384 aux: se_ffn_lb=0.9998
+[train] step 200 task=vqa loss=2.7922 loss_task=1.7869 aux: se_ffn_lb=1.0052
+[train] step 300 task=vqa loss=3.2607 loss_task=2.2613 aux: se_ffn_lb=0.9993
+[train] step 400 task=vqa loss=2.4501 loss_task=1.4479 aux: se_ffn_lb=1.0021
+[train] step 500 task=txt_cls loss=1.4849 loss_task=0.4805 aux: se_ffn_lb=1.0044
+[train] step 600 task=vqa loss=3.0259 loss_task=2.0237 aux: se_ffn_lb=1.0022
+[train] step 700 task=vqa loss=2.7031 loss_task=1.7011 aux: se_ffn_lb=1.0020
+[train] step 800 task=vqa loss=2.9744 loss_task=1.9698 aux: se_ffn_lb=1.0046
+[train] step 900 task=vqa loss=2.3729 loss_task=1.3709 aux: se_ffn_lb=1.0020
+Elapsed: 5h 34m 32s
+
+===== Epoch 55/60 =====
+[Curriculum] Fading: RAYLEIGH | SNR: U(-8.0, 18.0) | Temp: 0.14 | BW Penalty: 0.88
+[train] step 0 task=vqa loss=2.9767 loss_task=1.9762 aux: se_ffn_lb=1.0005
+[train] step 100 task=vqa loss=2.6085 loss_task=1.6070 aux: se_ffn_lb=1.0015
+[train] step 200 task=vqa loss=2.7726 loss_task=1.7708 aux: se_ffn_lb=1.0017
+[train] step 300 task=vqa loss=2.4924 loss_task=1.4892 aux: se_ffn_lb=1.0032
+[train] step 400 task=vqa loss=2.9635 loss_task=1.9616 aux: se_ffn_lb=1.0019
+[train] step 500 task=vqa loss=2.9564 loss_task=1.9558 aux: se_ffn_lb=1.0006
+[train] step 600 task=vqa loss=3.2528 loss_task=2.2509 aux: se_ffn_lb=1.0019
+[train] step 700 task=vqa loss=2.8646 loss_task=1.8638 aux: se_ffn_lb=1.0008
+[train] step 800 task=vid_cls loss=1.0085 loss_task=0.0069 aux: se_ffn_lb=1.0016
+[train] step 900 task=vqa loss=3.0541 loss_task=2.0432 aux: se_ffn_lb=1.0110
+Elapsed: 5h 40m 48s
+
+===== Evaluation Results =====
+  [txt_cls] loss = 1.3019, task_loss = 0.2928, Acc = 85.65%
+  [vqa] loss = 3.6841, task_loss = 2.6764, Acc = 42.26%
+  [vid_cls] loss = 2.0039, task_loss = 1.0001, Acc = 77.33%
+==============================
+
+
+===== Epoch 56/60 =====
+[Curriculum] Fading: RICIAN | SNR: U(-8.0, 18.0) | Temp: 0.13 | BW Penalty: 0.90
+[train] step 0 task=vqa loss=2.5156 loss_task=1.5132 aux: se_ffn_lb=1.0024
+[train] step 100 task=vid_cls loss=1.0379 loss_task=0.0365 aux: se_ffn_lb=1.0014
+[train] step 200 task=vqa loss=3.2240 loss_task=2.2218 aux: se_ffn_lb=1.0022
+[train] step 300 task=vqa loss=3.1238 loss_task=2.1211 aux: se_ffn_lb=1.0028
+[train] step 400 task=vqa loss=2.4462 loss_task=1.4441 aux: se_ffn_lb=1.0022
+[train] step 500 task=vqa loss=2.8391 loss_task=1.8388 aux: se_ffn_lb=1.0003
+[train] step 600 task=vid_cls loss=1.0990 loss_task=0.0944 aux: se_ffn_lb=1.0046
+[train] step 700 task=vqa loss=2.8452 loss_task=1.8432 aux: se_ffn_lb=1.0020
+[train] step 800 task=vid_cls loss=1.0851 loss_task=0.0814 aux: se_ffn_lb=1.0037
+[train] step 900 task=vqa loss=3.0375 loss_task=2.0360 aux: se_ffn_lb=1.0016
+Elapsed: 5h 49m 8s
+
+===== Epoch 57/60 =====
+[Curriculum] Fading: RAYLEIGH | SNR: U(-8.0, 18.0) | Temp: 0.12 | BW Penalty: 0.92
+[train] step 0 task=vqa loss=3.2962 loss_task=2.2942 aux: se_ffn_lb=1.0020
+[train] step 100 task=vqa loss=2.7654 loss_task=1.7647 aux: se_ffn_lb=1.0007
+[train] step 200 task=vqa loss=3.1021 loss_task=2.1010 aux: se_ffn_lb=1.0011
+[train] step 300 task=vqa loss=3.1011 loss_task=2.0996 aux: se_ffn_lb=1.0015
+[train] step 400 task=vqa loss=2.8454 loss_task=1.8444 aux: se_ffn_lb=1.0010
+[train] step 500 task=vqa loss=3.0642 loss_task=2.0605 aux: se_ffn_lb=1.0038
+[train] step 600 task=vqa loss=2.2352 loss_task=1.2292 aux: se_ffn_lb=1.0060
+[train] step 700 task=vqa loss=2.9508 loss_task=1.9468 aux: se_ffn_lb=1.0040
+[train] step 800 task=vqa loss=2.6512 loss_task=1.6496 aux: se_ffn_lb=1.0016
+[train] step 900 task=vqa loss=3.7054 loss_task=2.7032 aux: se_ffn_lb=1.0022
+Elapsed: 5h 55m 29s
+
+===== Epoch 58/60 =====
+[Curriculum] Fading: RICIAN | SNR: U(-8.0, 18.0) | Temp: 0.11 | BW Penalty: 0.94
+[train] step 0 task=vqa loss=2.9643 loss_task=1.9638 aux: se_ffn_lb=1.0005
+[train] step 100 task=vqa loss=2.8346 loss_task=1.8321 aux: se_ffn_lb=1.0024
+[train] step 200 task=vid_cls loss=1.1131 loss_task=0.1130 aux: se_ffn_lb=1.0001
+[train] step 300 task=vqa loss=3.5682 loss_task=2.5648 aux: se_ffn_lb=1.0034
+[train] step 400 task=txt_cls loss=1.3713 loss_task=0.3645 aux: se_ffn_lb=1.0068
+[train] step 500 task=vqa loss=3.3112 loss_task=2.3081 aux: se_ffn_lb=1.0030
+[train] step 600 task=vqa loss=3.1750 loss_task=2.1721 aux: se_ffn_lb=1.0029
+[train] step 700 task=vqa loss=3.3088 loss_task=2.3051 aux: se_ffn_lb=1.0037
+[train] step 800 task=vqa loss=3.0369 loss_task=2.0364 aux: se_ffn_lb=1.0005
+[train] step 900 task=vqa loss=2.6152 loss_task=1.6063 aux: se_ffn_lb=1.0089
+Elapsed: 6h 1m 41s
+
+===== Epoch 59/60 =====
+[Curriculum] Fading: RICIAN | SNR: U(-8.0, 18.0) | Temp: 0.11 | BW Penalty: 0.96
+[train] step 0 task=vqa loss=3.0451 loss_task=2.0437 aux: se_ffn_lb=1.0014
+[train] step 100 task=vqa loss=3.3758 loss_task=2.3689 aux: se_ffn_lb=1.0069
+[train] step 200 task=vqa loss=2.7742 loss_task=1.7713 aux: se_ffn_lb=1.0028
+[train] step 300 task=vid_cls loss=1.1395 loss_task=0.1372 aux: se_ffn_lb=1.0022
+[train] step 400 task=vqa loss=2.8780 loss_task=1.8744 aux: se_ffn_lb=1.0036
+[train] step 500 task=vqa loss=3.1980 loss_task=2.1966 aux: se_ffn_lb=1.0014
+[train] step 600 task=txt_cls loss=1.3532 loss_task=0.3471 aux: se_ffn_lb=1.0061
+[train] step 700 task=vqa loss=2.8245 loss_task=1.8212 aux: se_ffn_lb=1.0034
+[train] step 800 task=vqa loss=2.7446 loss_task=1.7408 aux: se_ffn_lb=1.0039
+[train] step 900 task=vqa loss=2.9406 loss_task=1.9383 aux: se_ffn_lb=1.0023
+Elapsed: 6h 7m 59s
+
+===== Epoch 60/60 =====
+[Curriculum] Fading: RICIAN | SNR: U(-8.0, 18.0) | Temp: 0.10 | BW Penalty: 0.98
+[train] step 0 task=vqa loss=2.3350 loss_task=1.3326 aux: se_ffn_lb=1.0024
+[train] step 100 task=vid_cls loss=1.0459 loss_task=0.0425 aux: se_ffn_lb=1.0034
+[train] step 200 task=vqa loss=3.9417 loss_task=2.9342 aux: se_ffn_lb=1.0075
+[train] step 300 task=vid_cls loss=1.1269 loss_task=0.1242 aux: se_ffn_lb=1.0027
+[train] step 400 task=vqa loss=3.3461 loss_task=2.3437 aux: se_ffn_lb=1.0024
+[train] step 500 task=vqa loss=2.5413 loss_task=1.5403 aux: se_ffn_lb=1.0010
+[train] step 600 task=vid_cls loss=1.0270 loss_task=0.0140 aux: se_ffn_lb=1.0129
+[train] step 700 task=txt_cls loss=1.4147 loss_task=0.4092 aux: se_ffn_lb=1.0055
+[train] step 800 task=vqa loss=3.0675 loss_task=2.0650 aux: se_ffn_lb=1.0025
+[train] step 900 task=vqa loss=2.8575 loss_task=1.8556 aux: se_ffn_lb=1.0019
+Elapsed: 6h 14m 30s
+
+===== Evaluation Results =====
+  [txt_cls] loss = 1.3475, task_loss = 0.3396, Acc = 87.30%
+  [vqa] loss = 3.6524, task_loss = 2.6468, Acc = 43.04%
+  [vid_cls] loss = 1.9958, task_loss = 0.9915, Acc = 79.68%
+==============================
+

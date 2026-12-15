@@ -1,0 +1,97 @@
+# ============================================================
+# Data (datasets, archives, preprocessed caches)
+# ============================================================
+**/data/*
+!**/data/.gitkeep
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+*.pkl
+*.pickle
+*.h5
+*.hdf5
+*.npy
+*.npz
+*.parquet
+*.arrow
+*.lmdb
+
+# ============================================================
+# Models / checkpoints / weights
+# ============================================================
+**/checkpoints/*
+!**/checkpoints/.gitkeep
+*.pth
+*.pt
+*.ckpt
+*.safetensors
+*.bin
+*.onnx
+
+# ============================================================
+# Logs & experiment tracking
+# ============================================================
+# Training logs in log/ (*.log) are tracked on purpose
+nohup.out
+wandb/
+runs/
+tb_logs/
+lightning_logs/
+mlruns/
+outputs/
+# Uncomment if you don't want to commit generated results/plots:
+# results/
+# figures/
+
+# RL-specific outputs
+replay_buffer*/
+videos/
+
+# ============================================================
+# Python
+# ============================================================
+__pycache__/
+*.py[cod]
+*.so
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# ============================================================
+# Environments & secrets
+# ============================================================
+.env
+.env.*
+.venv/
+venv/
+env/
+envs/
+conda-env/
+*.secret
+secrets.*
+
+# ============================================================
+# Editors / OS
+# ============================================================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Backups
+*.bak
+*.orig
