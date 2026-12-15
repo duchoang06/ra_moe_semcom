@@ -5,6 +5,25 @@ Newest first. One entry per run: date, command/config, checkpoint, log, headline
 The pretraining eval accuracies below are at AWGN, 15 dB, with a random channel width per batch
 (see code_overview.md, Gaps vs spec (b)).
 
+## 2026-12-15: pretraining from scratch, smaller k_j, fixed 10 dB AWGN (`runs/20261215-0649_pretrain-smallk`, tmux `rl-pretrain-smallk`)
+- From `pretrained/`: `python -u main.py --config configs/smallk_snr10_awgn.yaml` (moe_env), seed 2026, 60 epochs x 1000
+  steps, 2 h 9 min, peak GPU 10.9 GB. k_j = 4/8/16/32 (channel dims 8/16/32/64), SNR fixed at 10 dB AWGN for training and
+  eval, every BERT and ViT layer frozen (projections and MOSEI projectors trainable), no random prices. 53.1M trainable /
+  249.0M total parameters. Everything else as moe_248M.
+- Log: `pretrained/log/moe_smallk_snr10_awgn_20261215_064928.log`.
+- Checkpoint: `pretrained/checkpoints/moe_smallk_snr10_awgn_20261215_064941.pth` (interim ep5..ep60 in the run folder).
+- Training eval at 10 dB (random expert per batch): VQA 40.53%, SST-2 83.74%, MOSEI 78.92% (moe_248M: 43.04 / 87.30 / 79.68).
+  VQA was still rising slowly (40.23% at epoch 55).
+- `python -m RL.analysis.eval_checkpoint` (6400 VQA / 872 SST-2 / 4643 MOSEI test requests, per-sample AWGN SNR),
+  output `eval_snr_k_lam.json` in the run folder. Accuracy at lambda = 0, -10 / -5 / 0 / 5 / 10 / 20 dB:
+  VQA k4 0.00/0.11/0.33/0.40/0.41/0.41, k8 0.00/0.23/0.37/0.40/0.41/0.41, k16 0.01/0.18/0.34/0.39/0.40/0.40,
+  k32 0.01/0.10/0.35/0.38/0.39/0.39. SST-2 at -15 / -10 dB: k4 0.49/0.57, k8 0.82/0.84, k16 0.67/0.82, k32 0.83/0.84;
+  0.83-0.84 from -5 dB up. MOSEI 0.77-0.79 at every SNR and k.
+- Prices (10 dB), VQA accuracy at lambda -4 / -2 / 0 / 2 / 4 for k8: 0.35/0.39/0.41/0.37/0.35; encoder FFN workload
+  3.84/3.82/2.37/0.97/0.96 GMACs. SST-2 0.84 -> 0.80-0.83 at lambda = 4; MOSEI flat.
+- Takeaway: quality now depends on SNR (VQA falls below 5 dB and is useless at -10 dB) and on the price. But a larger
+  k_j does not give higher quality: k32 is the worst for VQA at every SNR, and SST-2 is not monotone in k.
+
 ## 2026-12-15: fine-tune with smaller k_j (`runs/20261215-0233_ft-smallk`, tmux `rl-ft-smallk`)
 - `python -m RL.finetune --config RL/configs/finetune_smallk.yaml`: from moe_248M, k_j = 4/8/16/32, embedders frozen,
   random prices, per-sample SNR curriculum down to -15 dB, 15 epochs x 1000 steps, seed 0. 87 min, peak GPU 7.7 GB.
