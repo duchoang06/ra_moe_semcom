@@ -1,0 +1,134 @@
+# Default RL config. Values marked PLACEHOLDER are not fixed by the paper yet (spec §7):
+# they are reasonable guesses for a first run, to be replaced by Duc's numbers.
+run:
+  name: default
+  seed: 0
+  device: cpu                 # the GPU is shared and busy; the small RL nets run faster on CPU
+  torch_threads: 4
+  backend: surrogate          # surrogate (fast stand-in) or moe (live frozen MoE SemCom model)
+  out_root: runs
+  log_every: 10
+  ckpt_every: 200
+  eval_every: 100
+  eval_traj: 64
+
+system:
+  U: 10                       # PLACEHOLDER
+  T: 20                       # PLACEHOLDER
+  B: 20.0e+6                  # PLACEHOLDER total uplink bandwidth [Hz]
+  b_min: 1.0e+4
+  F: 50.0e+9                  # PLACEHOLDER total server frequency [cycles/s]
+  f_s_min: 0.5e+9
+  rho_s: 32.0
+  N0_dBm_Hz: -174.0
+  p_min: 1.0e-3
+  P_BS: 10.0
+  pathloss_a: 128.1           # 3GPP UMa-like: PL_dB = 128.1 + 37.6 log10(d_km)
+  pathloss_b: 37.6
+  dist_km_range: [0.05, 0.3]
+  f_range: [0.8e+9, 1.2e+9]
+  rho_range: [256.0, 512.0]
+  kappa_range: [4.0e-28, 1.2e-27]   # gives ~1-3 pJ per MAC
+  P_max_range: [0.1, 0.2]
+  eps_range: [0.05, 0.15]
+  E_bat_factor_range: [1.5, 3.0]    # E_bat = factor * T * e_min
+  resample_static: false            # fixed set of U devices (per-device constraints are then exact)
+  static_seed: 1234
+
+model:                        # from pretrained/config.py and the channel experts
+  d: 768
+  L: 4
+  h: [256, 512, 1024, 2048]
+  K: 2
+  k: [48, 64, 96, 192]
+  comp_macs_per_token: [1178139, 1179648, 1177632, 1178665]
+  dec_macs_per_token: [1178139, 1179648, 1177632, 1178665]
+
+tasks:                        # order = task index (as in pretrained RunConfig.task_selection)
+  - name: vqa
+    prob: 0.858
+    Q_min: 0.40               # PLACEHOLDER
+    N_range: [207, 230]       # surrogate only; the moe backend uses the real token counts
+    D_max_range: [0.12, 0.35] # PLACEHOLDER [s]
+    L_dl: 12                  # ceil(log2 3129)
+    emb_macs_per_token: 85.0e+6   # ViT-B/BERT-base ~85M MACs per token (moe backend measures it)
+    head_macs: 5.0e+6
+    sem_macs_per_token: 0.0
+  - name: txt_cls
+    prob: 0.057
+    Q_min: 0.84               # PLACEHOLDER
+    N_range: [5, 66]
+    D_max_range: [0.10, 0.30]
+    L_dl: 1
+    emb_macs_per_token: 85.0e+6
+    head_macs: 2.0e+6
+    sem_macs_per_token: 0.0
+  - name: vid_cls
+    prob: 0.085
+    Q_min: 0.76               # PLACEHOLDER
+    N_range: [60, 150]
+    D_max_range: [0.10, 0.30]
+    L_dl: 1
+    emb_macs_per_token: 1.0e+6
+    head_macs: 2.0e+6
+    sem_macs_per_token: 0.0
+
+norm:
+  E_ref: 0.5
+  D_ref: 0.3
+  G_ref: 1.0e-11
+  emac_ref: 2.0e-12
+  thr_ref: 3.0e+11
+  P_ref: 0.2
+  eps_ref: 0.1
+
+surrogate:
+  router_bias: [0.0, 0.0, 0.0, 0.0]
+  router_std: 1.0
+  floor: [0.0, 0.5, 0.5]
+  top: [0.47, 0.89, 0.81]
+  drop_j: [[0.04, 0.025, 0.01, 0.0], [0.02, 0.01, 0.005, 0.0], [0.02, 0.01, 0.005, 0.0]]
+  snr50_dB: [[6.0, 4.0, 2.0, 0.0], [2.0, 0.0, -2.0, -4.0], [2.0, 0.0, -2.0, -4.0]]
+  width_dB: [2.5, 2.5, 2.5]
+  fid_drop: [0.06, 0.04, 0.05]
+
+moe:
+  pretrained_dir: pretrained            # from a worktree: /home/necphy/duc_sr/ra_moe_semcom/pretrained
+  checkpoint: checkpoints/moe_248M.pth  # relative to pretrained_dir
+  splits: {vqa: validation, txt_cls: validation, vid_cls: test}
+  pool_size: {vqa: 25000, txt_cls: 0, vid_cls: 0}   # 0 = whole split
+  eval_fraction: 0.2
+  pool_seed: 0
+  cache_dir: runs/cache_moe
+  max_batch: 64
+  num_workers: 4
+
+net:
+  d_v: 128
+  n_heads: 4
+  N_attn: 2
+  ff_mult: 2
+  head_hidden: 128
+  log_std_init: -0.5
+  log_std_min: -5.0
+  log_std_max: 1.0
+
+ppo:
+  N_iter: 2000
+  N_traj: 32
+  varpi: 0.95
+  eps_clip: 0.2
+  c_ent: 0.0
+  N_pass: 5
+  n_minibatch: 4
+  lr_actor: 3.0e-4
+  lr_critic: 1.0e-3
+  max_grad_norm: 0.5
+  normalize_adv: true
+  target_kl: 0.0
+
+pid:
+  eta_P: 1.0
+  eta_I: 0.1
+  eta_D: 0.0
+  mu_max: 1.0e+6

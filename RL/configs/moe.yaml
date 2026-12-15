@@ -1,0 +1,6 @@
+# Live MoE backend, full size. Run from the main checkout, or set moe.pretrained_dir.
+base: default.yaml
+run:
+  name: moe
+  backend: moe
+  device: cuda
