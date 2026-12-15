@@ -1,0 +1,17 @@
+# From-scratch pretraining with smaller channel experts, a fixed channel and frozen BERT/ViT.
+# Run from inside pretrained/:  python -u main.py --config configs/smallk_snr10_awgn.yaml
+# Anything not listed keeps the default in config.py (the moe_248M settings).
+model:
+  channel_dims: [8, 16, 32, 64]     # real dims per token -> k_j = [4, 8, 16, 32] complex symbols
+run:
+  channel_curriculum: false         # no SNR/fading curriculum
+  snr_dB: 10.0                      # fixed for the whole run (train and eval)
+  fading: none                      # AWGN
+  freeze_embedders: true            # all BERT and ViT layers frozen
+  num_epochs: 60
+  steps_per_epoch: 1000
+  eval_every: 5
+  seed: 2026
+  data_dir: /home/necphy/duc_sr/ra_moe_semcom/pretrained/data
+  ckpt_dir: /home/necphy/duc_sr/ra_moe_semcom/pretrained/checkpoints
+  ckpt_name: moe_smallk_snr10_awgn

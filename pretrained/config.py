@@ -31,6 +31,19 @@ class RunConfig:
     fading: str = 'none'  # options: 'none', 'rayleigh', 'rician'
     rician_k: float = 3.0 
 
+    # Training switches (defaults reproduce the original moe_248M run).
+    # channel_curriculum=False trains (and evaluates) at the fixed snr_dB and fading above.
+    channel_curriculum: bool = True
+    # freeze_embedders=True freezes every BERT and ViT layer (kept in eval mode); the
+    # projections after them and the MOSEI feature projectors stay trainable.
+    freeze_embedders: bool = False
+    seed: int = -1                # < 0: no fixed seed
+    eval_every: int = 5           # epochs between evaluations
+    data_dir: str = './data'
+    ckpt_dir: str = './checkpoints'
+    ckpt_name: str = 'moe_60M_fixedconfig'
+    interim_ckpt_dir: str = ''    # if set, a checkpoint is saved there at every evaluation
+
     def __post_init__(self):
         pass 
 
@@ -65,6 +78,9 @@ class ModelConfig:
     dropout: float = 0.1
 
     channel_router_dims: list = field(default_factory=lambda: []) 
+    # Real channel dims per token of the channel experts (k_j = dim / 2 complex symbols).
+    # Empty -> [d/8, d/6, d/4, d/2] = [96, 128, 192, 384] for d_model=768 (moe_248M).
+    channel_dims: list = field(default_factory=lambda: [])
     n_tasks: int = 3
 
     max_seq_len: int = 512
@@ -137,5 +153,8 @@ class ModelConfig:
             # ~2/3 of [d/2, d, 2d, 4d]; for d_model=768 -> [256, 512, 1024, 2048]
             self.hmoe_expert_hiddens = [self.d_model // 3, 2 * self.d_model // 3, 4 * self.d_model // 3, 8 * self.d_model // 3]
             
-        self.channel_router_dims = [self.d_model // 8, self.d_model // 6, self.d_model // 4, self.d_model // 2]
+        if self.channel_dims:
+            self.channel_router_dims = list(self.channel_dims)
+        else:
+            self.channel_router_dims = [self.d_model // 8, self.d_model // 6, self.d_model // 4, self.d_model // 2]
         # self.channel_router_dims = [self.d_model // 2]

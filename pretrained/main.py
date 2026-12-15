@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import argparse, dataclasses
 import datetime
 import math, os, random
 print(f"Process ID: {os.getpid()}", flush=True)
@@ -22,11 +23,49 @@ from train_test_utils import train_step, eval_epoch
 # torch.autograd.set_detect_anomaly(True)  # debugging only: very slow
 
 
-if __name__ == "__main__":
-    # fix_seed(2028)
+def _parse_value(v):
+    import yaml
+    return yaml.safe_load(v)
 
-    cfg = ModelConfig()
-    run_cfg = RunConfig()
+
+def load_configs():
+    """ModelConfig / RunConfig, optionally overridden by a YAML file (sections `model:` and
+    `run:`) and by `--set run.key=value` / `--set model.key=value`. With neither, the
+    defaults in config.py are used, as before."""
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--config', default=None, help='YAML with `model:` and `run:` sections')
+    ap.add_argument('--set', nargs='*', default=[], help='overrides, e.g. run.num_epochs=1')
+    args = ap.parse_args()
+
+    over = {'model': {}, 'run': {}}
+    if args.config:
+        import yaml
+        with open(args.config) as f:
+            y = yaml.safe_load(f) or {}
+        unknown = set(y) - set(over)
+        if unknown:
+            raise ValueError(f"unknown config sections {unknown}")
+        for sec in over:
+            over[sec].update(y.get(sec) or {})
+    for item in args.set:
+        key, val = item.split('=', 1)
+        sec, name = key.split('.', 1)
+        over[sec][name] = _parse_value(val)
+
+    for sec, cls in (('model', ModelConfig), ('run', RunConfig)):
+        names = {f.name for f in dataclasses.fields(cls)}
+        bad = set(over[sec]) - names
+        if bad:
+            raise ValueError(f"unknown {sec} config keys {bad}")
+    return ModelConfig(**over['model']), RunConfig(**over['run']), args.config
+
+
+if __name__ == "__main__":
+    cfg, run_cfg, config_path = load_configs()
+    if config_path:
+        print(f"--- Config file: {config_path}")
+    if run_cfg.seed >= 0:
+        fix_seed(run_cfg.seed)
 
     print("--- Model Configuration:")
     for k, v in cfg.__dict__.items():
@@ -43,9 +82,9 @@ if __name__ == "__main__":
     # ---------------------------------------------------------
     vision_embedder = text_embedder = mosei_embedder = None
     if {'img_rec', 'img_cls', 'vqa'} & set(task_selection):
-        vision_embedder = VisionEmbedder(output_dim=cfg.d_model)  # always 197 tokens
+        vision_embedder = VisionEmbedder(output_dim=cfg.d_model, freeze_all=run_cfg.freeze_embedders)  # always 197 tokens
     if {'txt_rec', 'txt_cls', 'vqa'} & set(task_selection):
-        text_embedder = TextEmbedder(output_dim=cfg.d_model)
+        text_embedder = TextEmbedder(output_dim=cfg.d_model, freeze_all=run_cfg.freeze_embedders)
     if 'vid_cls' in task_selection:
         mosei_embedder = MoseiEmbedder(output_dim=cfg.d_model)
 
@@ -56,19 +95,20 @@ if __name__ == "__main__":
     # ---------------------------------------------------------
     train_ds, test_ds = {}, {}
     top_k_vqa = cfg.task_output_dims['vqa']
+    data_dir = run_cfg.data_dir
     for task in task_selection:
         if task in ('img_cls', 'img_rec'):
-            train_ds[task] = CIFAR10ImageTask("./data", train=True, task=task, patch_size=16)
-            test_ds[task] = CIFAR10ImageTask("./data", train=False, task=task, patch_size=16)
+            train_ds[task] = CIFAR10ImageTask(data_dir, train=True, task=task, patch_size=16)
+            test_ds[task] = CIFAR10ImageTask(data_dir, train=False, task=task, patch_size=16)
         elif task in ('txt_cls', 'txt_rec'):
             train_ds[task] = SST2TextTask("train", tokenizer, task=task, max_len=128)
             test_ds[task] = SST2TextTask("validation", tokenizer, task=task, max_len=128)
         elif task == 'vqa':
-            train_ds[task] = VQAv2Task(root="./data/vqav2", split="train", tokenizer=tokenizer, task="vqa", max_len=32, patch_size=16, top_k=top_k_vqa)
-            test_ds[task] = VQAv2Task(root="./data/vqav2", split="validation", tokenizer=tokenizer, task="vqa", max_len=32, patch_size=16, top_k=top_k_vqa)
+            train_ds[task] = VQAv2Task(root=os.path.join(data_dir, "vqav2"), split="train", tokenizer=tokenizer, task="vqa", max_len=32, patch_size=16, top_k=top_k_vqa)
+            test_ds[task] = VQAv2Task(root=os.path.join(data_dir, "vqav2"), split="validation", tokenizer=tokenizer, task="vqa", max_len=32, patch_size=16, top_k=top_k_vqa)
         elif task == 'vid_cls':
-            train_ds[task] = MOSEIDataset("./data/mosei_senti_data.pkl", split="train")
-            test_ds[task] = MOSEIDataset("./data/mosei_senti_data.pkl", split="test")
+            train_ds[task] = MOSEIDataset(os.path.join(data_dir, "mosei_senti_data.pkl"), split="train")
+            test_ds[task] = MOSEIDataset(os.path.join(data_dir, "mosei_senti_data.pkl"), split="test")
         else:
             raise ValueError(f"Unknown task {task} in dataset setup")
 
@@ -137,7 +177,11 @@ if __name__ == "__main__":
     batcher = StepBasedMultiTaskBatcher(train_loaders, task_selection, run_cfg.sample_task_probs)
 
     log_every = 100
-    eval_every = 5
+    eval_every = run_cfg.eval_every
+    run_timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+    # fixed channel: evaluate at the training SNR and fading; curriculum: model defaults
+    eval_snr = None if run_cfg.channel_curriculum else run_cfg.snr_dB
+    eval_fading = None if run_cfg.channel_curriculum else run_cfg.fading
     start_time = datetime.datetime.now()
 
     # Channel-router temperature anneal and bandwidth-penalty warmup
@@ -151,7 +195,11 @@ if __name__ == "__main__":
         # ---------------------------------------------------------
         # 1. Channel curriculum (SNR & fading)
         # ---------------------------------------------------------
-        if epoch_progress < 0.2:
+        if not run_cfg.channel_curriculum:
+            # Fixed channel for the whole run
+            snr_min = snr_max = run_cfg.snr_dB
+            fading_type = run_cfg.fading
+        elif epoch_progress < 0.2:
             # Phase 1 (first 20%): high SNR, AWGN only
             snr_min, snr_max = 15.0, 18.0
             fading_type = 'none'
@@ -217,7 +265,8 @@ if __name__ == "__main__":
 
         if (epoch + 1) % eval_every == 0:
             eval_results = eval_epoch(
-                model, test_loaders, cfg, device, max_batches=None, eval_steps=run_cfg.eval_steps
+                model, test_loaders, cfg, device, max_batches=None, eval_steps=run_cfg.eval_steps,
+                snr=eval_snr, fading=eval_fading,
             )
 
             print("\n===== Evaluation Results =====")
@@ -237,9 +286,18 @@ if __name__ == "__main__":
                 print(f"  [{task_name}] loss = {r['loss']:.4f}, task_loss = {r['loss_task']:.4f}{metric_str}")
             print("==============================\n")
 
+            if run_cfg.interim_ckpt_dir:
+                os.makedirs(run_cfg.interim_ckpt_dir, exist_ok=True)
+                interim = os.path.join(run_cfg.interim_ckpt_dir, f"{run_cfg.ckpt_name}_{run_timestamp}_ep{epoch+1}.pth")
+                torch.save(model.state_dict(), interim)
+                print(f"Saved interim checkpoint {interim}")
+
     # Save the final model
-    os.makedirs("./checkpoints", exist_ok=True)
-    timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-    torch.save(model.state_dict(), f"./checkpoints/moe_60M_fixedconfig_{timestamp}.pth")
+    os.makedirs(run_cfg.ckpt_dir, exist_ok=True)
+    final_path = os.path.join(run_cfg.ckpt_dir, f"{run_cfg.ckpt_name}_{run_timestamp}.pth")
+    if os.path.exists(final_path):  # never overwrite an existing checkpoint
+        final_path = final_path.replace(".pth", f"_{datetime.datetime.now().strftime('%H%M%S')}.pth")
+    torch.save(model.state_dict(), final_path)
+    print(f"Saved final checkpoint {final_path}")
 
 # nohup python -u main.py > ./log/moe_60M_fixedconfig_$(date +%Y%m%d_%H%M%S).log 2>&1 &

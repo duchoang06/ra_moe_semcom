@@ -10,16 +10,19 @@ from config import ModelConfig, RunConfig
 
 
 class TextEmbedder(nn.Module):
-    def __init__(self, output_dim=768, bert_model_name='bert-base-uncased'):
+    def __init__(self, output_dim=768, bert_model_name='bert-base-uncased', freeze_all=False):
         super().__init__()
         self.bert_model = BertModel.from_pretrained(bert_model_name)
+        self.freeze_all = freeze_all
 
         # for param in self.bert_model.parameters():
         #     param.requires_grad = False
 
         for name, param in self.bert_model.named_parameters():
             # Unfreeze the last 2 layers and the pooler
-            if "encoder.layer.10" in name or "encoder.layer.11" in name or "pooler" in name:
+            if freeze_all:
+                param.requires_grad = False
+            elif "encoder.layer.10" in name or "encoder.layer.11" in name or "pooler" in name:
             # if any(f"encoder.layer.{i}." in name for i in range(8, 12)) or "pooler" in name:
                 param.requires_grad = True
             else:
@@ -27,6 +30,12 @@ class TextEmbedder(nn.Module):
 
         self.tokenizer = BertTokenizer.from_pretrained(bert_model_name)
         self.projection = nn.Linear(self.bert_model.config.hidden_size, output_dim)
+
+    def train(self, mode=True):
+        super().train(mode)
+        if self.freeze_all:
+            self.bert_model.eval()  # frozen backbone: no dropout
+        return self
 
     def forward(self, text_list, task_name=None):
         device = next(self.parameters()).device
@@ -36,9 +45,10 @@ class TextEmbedder(nn.Module):
         return projected
 
 class VisionEmbedder(nn.Module):
-    def __init__(self, output_dim=768, vit_model_name="google/vit-base-patch16-224-in21k"):
+    def __init__(self, output_dim=768, vit_model_name="google/vit-base-patch16-224-in21k", freeze_all=False):
         super().__init__()
         self.vit_model = ViTModel.from_pretrained(vit_model_name)
+        self.freeze_all = freeze_all
         self.processor = ViTImageProcessor.from_pretrained(vit_model_name)
 
         # for p in self.vit_model.parameters():
@@ -46,13 +56,21 @@ class VisionEmbedder(nn.Module):
 
         for name, param in self.vit_model.named_parameters():
             # Unfreeze the last 2 layers and layernorms
-            if "encoder.layer.10" in name or "encoder.layer.11" in name or "layernorm" in name:
+            if freeze_all:
+                param.requires_grad = False
+            elif "encoder.layer.10" in name or "encoder.layer.11" in name or "layernorm" in name:
             # if any(f"encoder.layer.{i}." in name for i in range(8, 12)) or "layernorm" in name:
                 param.requires_grad = True
             else:
                 param.requires_grad = False
 
         self.projection = nn.Linear(self.vit_model.config.hidden_size, output_dim)
+
+    def train(self, mode=True):
+        super().train(mode)
+        if self.freeze_all:
+            self.vit_model.eval()  # frozen backbone: no dropout
+        return self
 
     def forward(self, images, task_name=None):
         device = next(self.parameters()).device
