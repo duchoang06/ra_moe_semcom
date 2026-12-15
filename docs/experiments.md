@@ -5,6 +5,17 @@ Newest first. One entry per run: date, command/config, checkpoint, log, headline
 The pretraining eval accuracies below are at AWGN, 15 dB, with a random channel width per batch
 (see code_overview.md, Gaps vs spec (b)).
 
+## 2026-12-15: fine-tune with smaller k_j (`runs/20261215-0233_ft-smallk`, tmux `rl-ft-smallk`)
+- `python -m RL.finetune --config RL/configs/finetune_smallk.yaml`: from moe_248M, k_j = 4/8/16/32, embedders frozen,
+  random prices, per-sample SNR curriculum down to -15 dB, 15 epochs x 1000 steps, seed 0. 87 min, peak GPU 7.7 GB.
+- Checkpoint: `runs/20261215-0233_ft-smallk/checkpoints/moe_smallk_final.pth` (also ep003..ep015).
+- Final eval (1280 VQA / 872 SST-2 / 1280 MOSEI test requests, lambda = 0), accuracy at -15 / -10 / -5 / 0 / 20 dB:
+  VQA j0 0.26/0.39/0.41/0.42/0.41, j1 0.33/0.41/0.42/0.43/0.43, j2 0.41/0.42/0.42/0.43/0.42, j3 0.42/0.43/0.43/0.43/0.43.
+  SST-2 0.84-0.87 everywhere (j0 0.84 at -15 dB). MOSEI 0.80 everywhere (up from 0.75-0.78).
+- Prices: VQA at 10 dB, j3: 0.427 at lambda = -4, 0.424 at +4 (before the fine-tune: 0.45 vs 0.49 at 0).
+- Takeaway: the cliff moved up only about 5-10 dB and only for the smallest expert. The model again became
+  robust over the SNR range it was trained on, and the random-price training made it robust to the prices.
+
 ## 2026-12-15: why the model is robust to noise, and the energy breakdown (no training)
 - Script: `python -m RL.analysis.snr_robustness` (moe_tiny pools, 256 requests per task), output `runs/analysis_snr.json`;
   energy breakdown and FLOP-counter check inline (numbers in `docs/rl_code.md`).
