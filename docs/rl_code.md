@@ -74,7 +74,46 @@ From a git worktree, `pretrained/data` and `pretrained/checkpoints` are empty: s
   more than -10 dB, so power, bandwidth and expert choice do not change quality, and the cheapest choice
   (p = p_min, smallest expert) is free. Only the prices change quality (VQA 0.49 at lambda = 0, 0.45 at
   lambda = +4 and, out of distribution, also 0.45 at lambda = -4).
-- The ViT/BERT embedders dominate the device energy: for VQA, W_emb is about 19 GMACs against
+- The ViT/BERT embedders dominate the device energy: for VQA, W_emb is about 18 GMACs against
   1.0-3.8 GMACs for the FFN experts. The prices can save at most about 10-15% of a VQA request's energy.
+  (Details and the measured breakdown: "Why the model is robust to noise" below.)
 - To get a real trade-off, the system parameters should put typical SNRs in the -25 to -10 dB range
   (farther devices, lower power, or less bandwidth), and Q_t^min should sit close to what the model reaches.
+
+## Why the model is robust to noise, and the energy breakdown (2026-12-15)
+
+Script: `python -m RL.analysis.snr_robustness` (256 requests per task, lambda = 0). Output in
+`runs/analysis_snr.json`.
+
+**Noise robustness.** Accuracy holds down to about -15 dB and drops between -20 and -30 dB because the
+system has roughly 25-35 dB of built-in processing gain:
+1. The transmitted symbols are very low-rank. Each token gets d_j = 96-384 real dimensions, but 90% of the
+   signal energy sits in only 5-12 of them (participation rank 2.4-5.9). The channel decoder effectively keeps
+   that subspace, so most of the noise is discarded, like a repetition code (about 13-19 dB of gain).
+2. Each task head pools the tokens with attention over about 20 effective tokens (VQA, SST-2) or about 100
+   (MOSEI). Independent noise averages out over them (another 13-20 dB).
+3. The decoder experts end in LayerNorm-bounded features, so heavy noise cannot blow the features up.
+4. Pretraining saw some very low effective SNRs: in the last 50% of epochs, Rayleigh fading after ZF put 3% of
+   samples below -15 dB and 1% below -20 dB.
+At very low SNR the predictions fall back to the label prior: VQA "no" is 20.7% of answers, SST-2 is 50/50,
+and MOSEI test is 71% positive. So MOSEI (0.75) is only about 4 points above always answering "positive".
+The width k_j matters only below -20 dB, where the bigger expert keeps more accuracy.
+
+**Embedder MACs check.** The FLOP counter gives 17.0 GMACs for the ViT-B/16 embedder (analytic 17.7) and
+0.86 GMACs for BERT on 10 tokens (analytic 0.86). The MoE encoder of a VQA request is 4.6 GMACs
+(attention 2.2 + FFN 2.4 at lambda = 0).
+
+**Energy per request** (2 pJ/MAC, b = 2 MHz; transmit at p = 1 mW / 0.1 W / 0.2 W):
+
+| Task | Embedder | MoE attention | MoE FFN (lambda -4 / 0 / +4) | Compression | Transmit j=0 | Transmit j=3 |
+|---|---|---|---|---|---|---|
+| VQA | 36.6 mJ | 4.3 mJ | 7.7 / 4.8 / 1.9 mJ | 0.5 mJ | 0.005 / 0.49 / 0.98 mJ | 0.02 / 1.9 / 3.9 mJ |
+| SST-2 | 4.1 | 0.45 | 0.89 / 0.54 / 0.22 | 0.06 | 0.001 / 0.06 / 0.11 | 0.002 / 0.23 / 0.45 |
+| MOSEI | 0.21 | 1.45 | 2.7 / 1.7 / 0.69 | 0.17 | 0.002 / 0.17 / 0.35 | 0.007 / 0.70 / 1.4 |
+
+The embedder is 79% of the device compute for VQA and SST-2, and 6% for MOSEI. Its cost does not depend on any
+decision, so leaving it out of E_u would not change which decision is best, only the battery and delay offsets.
+Without it, a VQA request's compute (about 10 mJ) and its transmit energy (up to about 4 mJ) are comparable.
+
+Note: MOSEI requests always have 150 token positions (3 x 50, zero-padded). The model computes and transmits all
+150, but N_u counts only the valid ones (48 in the example above), so its workload is undercounted about 3x.

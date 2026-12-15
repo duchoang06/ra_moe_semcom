@@ -5,6 +5,16 @@ Newest first. One entry per run: date, command/config, checkpoint, log, headline
 The pretraining eval accuracies below are at AWGN, 15 dB, with a random channel width per batch
 (see code_overview.md, Gaps vs spec (b)).
 
+## 2026-12-15: why the model is robust to noise, and the energy breakdown (no training)
+- Script: `python -m RL.analysis.snr_robustness` (moe_tiny pools, 256 requests per task), output `runs/analysis_snr.json`;
+  energy breakdown and FLOP-counter check inline (numbers in `docs/rl_code.md`).
+- Transmitted symbols are low-rank: 90% of the energy in 5-12 of 96-384 real dims per token (participation rank
+  2.4-5.9). Head attention pools over about 20 (VQA, SST-2) or 100 (MOSEI) effective tokens. Together about
+  25-35 dB of processing gain, so accuracy only drops below -15 dB.
+- Label priors: VQA "no" 20.7%, SST-2 50%, MOSEI test 71% positive (model 0.75).
+- ViT-B/16 embedder 17.0 GMACs measured (analytic 17.7); it is 79% of device compute for VQA and SST-2, 6% for MOSEI.
+  At 2 pJ/MAC: VQA embedder 36.6 mJ, MoE 9.6 mJ at lambda = 0, transmit 0.005-3.9 mJ.
+
 ## 2026-12-15: MoE backend sensitivity check (no training)
 - Script: inline check with `RL/backends/moe.py`, small pools (`RL/configs/moe_tiny.yaml`), 256-384 requests
   per task, lambda = 0 unless stated.
