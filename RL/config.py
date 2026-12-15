@@ -70,6 +70,9 @@ class SystemConfig:
     eps_range: list = field(default_factory=lambda: [0.05, 0.15])        # eps_u
     # E_u^bat = factor * T * e_min_u, factor ~ U(range). The paper needs factor >= 1.
     E_bat_factor_range: list = field(default_factory=lambda: [1.5, 3.0])
+    # False: the modality embedders' workload W_emb is left out of W_u (energy, battery and delay). It does
+    # not depend on any decision, so this equals a fixed offset on E_bat and D_max (Duc, 2026-12-15).
+    include_embedder: bool = False
     resample_static: bool = True       # True: new devices at every trajectory; False: fixed devices (seeded)
     static_seed: int = 1234            # seed of the fixed devices when resample_static is False
 
