@@ -26,7 +26,9 @@ the MoE SemCom model) is done. Stage 2 is the RL-based RA (PID-Lagrangian MAPPO)
 ```bash
 source ~/duc_sr/envs/moe_env/bin/activate   # Python 3.12, torch 2.12 (cu130), transformers 5.8
 ```
-- Always use this venv. Do not create new envs. Ask Duc before any `pip install`.
+- Stage 2 (RL) uses `source ~/duc_sr/envs/moe_rl/bin/activate`: the same packages as `moe_env` plus
+  tensorboard and pytest (list in `RL/requirements_moe_rl.txt`). Stage 1 uses `moe_env`.
+- Use these two venvs only. Do not create new envs. Ask Duc before any `pip install`.
 - Write the RL in **plain PyTorch, with no RL library and no gymnasium**. The spec needs per-device PPO
   ratios, masked and conditional action heads, and PID multipliers, which off-the-shelf libraries don't fit.
 
