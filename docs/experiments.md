@@ -2,6 +2,9 @@
 
 Newest first. One entry per run: date, command/config, checkpoint, log, headline results, notes.
 
+The pretraining eval accuracies below are at AWGN, 15 dB, with a random channel width per batch
+(see code_overview.md, Gaps vs spec (b)).
+
 ## 2026-12-10: MoE SemCom pretraining, rerun (`fixedconfig`)
 - Log: `pretrained/log/moe_60M_fixedconfig_20261210_153128.log`
 - Model: `MoE_SemCom`, 3 tasks, 60 epochs, 82.1M trainable / 249.0M total parameters.

@@ -2,58 +2,88 @@
 
 Resource allocation (RA) for an MoE-based multimodal, multi-task semantic communication
 (SemCom) system. Target venue: IEEE (Wireless) Communications Letters. Stage 1 (pretraining
-the MoE SemCom model) is done. Stage 2 is the RA / RL work, which goes in `RL/`.
+the MoE SemCom model) is done. Stage 2 is the RL-based RA (PID-Lagrangian MAPPO), which goes in `RL/`.
 
 ## How this project is worked on
 
 - Planning, modeling and paper writing happen in a Claude app project. Coding and running
   happen on this Linux server, driven by Claude Code (over Remote Control in tmux, or from VS Code).
-- The system model and problem formulation decided in the app are kept in `docs/system_model.md`.
-  Before writing RL code, read that file. When it changes, update the doc in the same commit.
-- Record every run (command, config, checkpoint, headline result) in `docs/experiments.md`.
+- **Read `docs/spec.md` before writing any RL code.** It is the implementation spec of the paper
+  model. Paper drafts go in `docs/paper/`. If the code, the spec and the paper disagree, stop and ask Duc.
+- Use the paper's symbols in code names and comments (`lam`, `E_sp`, `b_fl`, `e_min`, `mu`, `nu`)
+  so code and paper can be checked against each other.
+- Record every run in `docs/experiments.md`.
+
+## Docs
+
+- `docs/spec.md`: implementation spec (setting, decisions, environment step, problem, RL method)
+- `docs/code_overview.md`: how `pretrained/` works, and the **Gaps vs spec** section
+- `docs/server_setup.md`: environment, GPU and how to launch jobs
+- `docs/experiments.md`: log of runs and results
 
 ## Environment
 
 ```bash
 source ~/duc_sr/envs/moe_env/bin/activate   # Python 3.12, torch 2.12 (cu130), transformers 5.8
 ```
-- Do not use the system python3 or the conda envs, because neither has the project's packages.
-- No RL library is installed yet (no gymnasium or stable-baselines3). Ask before installing
-  packages into `moe_env`.
+- Always use this venv. Do not create new envs. Ask Duc before any `pip install`.
+- Write the RL in **plain PyTorch, with no RL library and no gymnasium**. The spec needs per-device PPO
+  ratios, masked and conditional action heads, and PID multipliers, which off-the-shelf libraries don't fit.
 
 ## GPU: shared machine
 
 - There is one RTX PRO 6000 Blackwell (96 GB). Other users' vLLM servers usually hold about 57 GB
-  and run at 100% utilization. **Never kill or disturb processes you did not start.**
-- Before launching a job, check free memory with `nvidia-smi`. Keep jobs well under the free memory.
-- Run long jobs detached and log to a file:
-  `nohup python -u main.py > ./log/<name>_$(date +%Y%m%d_%H%M%S).log 2>&1 &`
-  or use a named tmux session. Report the PID and the log path.
+  and run at 100% utilization. **Never kill, renice or otherwise touch processes we did not start.**
+- Check `nvidia-smi` before launching. Keep our total GPU memory **under about 35 GB** unless Duc says
+  otherwise, and report what a run uses.
+- Test on a tiny config (few steps, small U and T) before any long run.
+
+## Running jobs
+
+- Run long jobs detached, in a named tmux session:
+  ```bash
+  mkdir -p runs/<YYYYMMDD-HHMM>_<short-name>
+  tmux new -d -s rl-<short-name> '<command> 2>&1 | tee runs/<YYYYMMDD-HHMM>_<short-name>/train.log'
+  ```
+- Each run folder `runs/<YYYYMMDD-HHMM>_<short-name>/` holds a copy of the config, the log, the metrics
+  (CSV or TensorBoard) and the checkpoints. `runs/` is gitignored.
+- Put every hyperparameter in a config file and never hard-code one (U, T, B, F, N0, k_j, Q_t^min,
+  eps_u, battery sizes, PPO settings). Set and log the seeds.
+- Pretraining in `pretrained/` uses relative paths, so run it from inside that folder
+  (`nohup python -u main.py > ./log/<name>_$(date +%Y%m%d_%H%M%S).log 2>&1 &`).
+
+## Reporting a run
+
+Give the run folder, the tmux session name, the GPU memory used and the key numbers: return, total
+energy, per-task quality vs Q_t^min, per-device deadline rate vs 1 - eps_u, and the final multipliers
+mu and nu. **Explain results in plain, easy language:** what happened, whether it is good, and what to try next.
 
 ## Layout
 
 ```
-pretrained/            Stage 1: MoE SemCom model (run scripts from inside this folder: paths are relative)
+pretrained/            Stage 1 MoE SemCom model. In stage 2 it is the environment's model
   main.py              training entry point (curriculum over SNR/fading, AdamW + warmup/cosine)
   config.py            RunConfig (tasks, batch, epochs, channel) and ModelConfig (architecture, loss weights)
-  semcom_models.py     MoE_SemCom (current model), MoAMoH_SemCom (older), encoders/decoders, channel routers
-  base_models.py       embedders (BERT/ViT/MOSEI), task heads, Attention, HeteroMoEFFN, other MoE variants
+  semcom_models.py     MoE_SemCom (current model), encoders/decoders, channel-width router
+  base_models.py       embedders (BERT/ViT/MOSEI), task heads, Attention, HeteroMoEFFN
   wireless_utils.py    ComplexWirelessChannel (power norm, AWGN/Rayleigh/Rician, ZF equalization)
   dataset.py           VQAv2, SST-2, MOSEI, CIFAR-10 datasets, collates, multi-task batcher
   train_test_utils.py  train_step / eval_step / eval_epoch
-  utils.py             losses, channel-expert builder, helpers
-  data/                (53 GB, gitignored) cifar-10, vqav2, mosei_senti_data.pkl
-  checkpoints/         (gitignored) moe_248M.pth, moe_60M_20261210_122337.pth
-  log/                 training logs (tracked)
-RL/                    Stage 2: resource allocation / RL code (empty so far)
-docs/                  project docs (see docs/README.md)
+  data/  checkpoints/  log/   (datasets 53 GB, checkpoints, training logs)
+RL/                    Stage 2: RL resource allocation (new code goes here)
+docs/                  spec, code overview, server setup, experiments, paper/ drafts
+runs/                  per-run outputs (gitignored)
 ```
 
-For architecture details and the knobs that matter for RA, see `docs/code_overview.md`.
+## Rules for code and data
 
-## Conventions
+- `pretrained/` is the environment's model. Change it only when the task asks for it, and do not
+  break loading of the existing checkpoints. New code goes in `RL/`.
+- `data/`, `checkpoints/` and `log/`: never delete or overwrite anything there. New checkpoints get
+  new names. Data and checkpoints are never committed. The existing pretraining logs are tracked on purpose.
 
-- Keep `pretrained/` stable. RL code imports from it. Do not change the model in a way that
-  breaks loading the existing checkpoints unless you have been asked to.
-- Data, checkpoints and big outputs stay out of git (see `.gitignore`). Logs in `log/` are tracked.
-- Work on a branch and commit in small steps. Do not push to `main` without the owner's approval.
+## Git
+
+- Use one branch per task (`rl/<topic>`) and make small, clear commits.
+- Never push to `main`, merge into it or rewrite history unless Duc asks.
+- Keep `.claude/`, `runs/`, data and checkpoints out of commits.
