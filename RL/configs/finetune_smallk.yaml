@@ -1,0 +1,30 @@
+# Fine-tune moe_248M with narrower compression experts, random prices and a per-sample SNR curriculum.
+# From a git worktree, pretrained_dir must point at the main checkout (data and checkpoints live there).
+name: finetune-smallk
+seed: 0
+pretrained_dir: /home/necphy/duc_sr/ra_moe_semcom/pretrained
+init_checkpoint: checkpoints/moe_248M.pth
+channel_dims: [8, 16, 32, 64]     # real dims per token -> k_j = [4, 8, 16, 32] complex symbols
+epochs: 15
+steps_per_epoch: 1000
+batch_size: 64
+lr_new: 3.0e-4
+lr_old: 5.0e-5
+weight_decay: 0.1
+warmup_frac: 0.05
+min_lr_ratio: 0.1
+grad_clip: 1.0
+lb_weight: 1.0
+channel_only_steps: 2000        # train only the new channel experts first
+amp_bf16: false
+num_workers: 4
+snr_start_lo: 10.0
+snr_min: -15.0
+snr_max: 20.0
+phase1_end: 0.2
+phase2_end: 0.5
+lam_zero_prob: 0.3
+eval_every: 3
+eval_batches: 20
+eval_snrs: [-15, -10, -5, 0, 5, 10, 20]
+log_every: 100

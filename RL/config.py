@@ -127,6 +127,8 @@ class MoEBackendConfig:
     eval_fraction: float = 0.2                         # part of each pool kept for evaluating the policy
     pool_seed: int = 0
     cache_dir: str = "runs/cache_moe"                  # cached embedder outputs (gitignored)
+    cache_tag: str = ""                                # cache name; "" = checkpoint name. Checkpoints with the
+                                                       # same frozen embedders can share one cache (e.g. moe_248M)
     max_batch: int = 64                                # largest forward batch
     num_workers: int = 4                               # data loading workers while building the cache
 

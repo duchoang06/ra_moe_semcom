@@ -101,6 +101,7 @@ moe:
   eval_fraction: 0.2
   pool_seed: 0
   cache_dir: runs/cache_moe
+  cache_tag: ""                         # "" = checkpoint name; checkpoints with the same frozen embedders can share a cache
   max_batch: 64
   num_workers: 4
 

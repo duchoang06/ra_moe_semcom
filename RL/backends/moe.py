@@ -29,8 +29,8 @@ from collections import defaultdict
 import torch
 import torch.nn.functional as F
 
-from ..routing import price_topk
 from ..system import DTYPE
+from . import moe_forward as mf
 
 # --- analytic MACs of the modality embedders (dominant linear layers, as in eq. workload) ---
 D_BB, FF_BB, L_BB = 768, 3072, 12          # ViT-B/16 and BERT-base
@@ -58,19 +58,23 @@ class MoEBackend:
     def __init__(self, cfg, system, device):
         self.cfg, self.sys, self.dev = cfg, system, device
         mc = cfg.moe
-        self.pdir = os.path.abspath(mc.pretrained_dir)
-        if self.pdir not in sys.path:
-            sys.path.insert(0, self.pdir)
-        from config import ModelConfig, RunConfig          # pretrained/config.py
-        self.mcfg, self.rcfg = ModelConfig(), RunConfig()
+        self.pdir = mf.import_pretrained(mc.pretrained_dir)
+        self.model, self.mcfg, self.rcfg = self._load_model()
         self.task_names = [t.name for t in cfg.tasks]
         for t in self.task_names:
             assert t in self.rcfg.task_selection, f"task {t} not in the pretrained model"
         assert list(self.mcfg.hmoe_expert_hiddens) == list(cfg.model.h), "model.h differs from pretrained"
         assert self.mcfg.hmoe_topk == cfg.model.K and self.mcfg.n_layers == cfg.model.L
-        assert [x // 2 for x in self.mcfg.channel_router_dims] == list(cfg.model.k), "model.k differs"
+        # k_j and the compression MACs come from the checkpoint's channel experts
+        k = [x // 2 for x in self.mcfg.channel_router_dims]
+        assert len(k) == len(cfg.model.k), "number of compression experts differs from the config"
+        comp, dec = mf.channel_macs_per_token(self.model)
+        if k != list(cfg.model.k):
+            print(f"[moe] k_j from the checkpoint {k} replace the config's {list(cfg.model.k)}", file=sys.stderr, flush=True)
+        system.k = torch.tensor(k, dtype=DTYPE, device=device)
+        system.comp_pt = torch.tensor(comp, dtype=DTYPE, device=device)
+        system.dec_pt = torch.tensor(dec, dtype=DTYPE, device=device)
 
-        self.model = self._load_model()
         self.h = torch.tensor(cfg.model.h, dtype=torch.float32, device=device)
         self.h_tilde = self.h / self.h[-1]
         self.cache = {t: self._load_or_build_cache(t) for t in self.task_names}
@@ -85,23 +89,15 @@ class MoEBackend:
 
     # ------------------------------------------------------------------ model
     def _load_model(self):
-        from base_models import MoseiEmbedder, TextEmbedder, VisionEmbedder
-        from semcom_models import MoE_SemCom
-        cfg = self.mcfg
-        ts = set(self.rcfg.task_selection)
-        vis = VisionEmbedder(output_dim=cfg.d_model) if {"img_rec", "img_cls", "vqa"} & ts else None
-        txt = TextEmbedder(output_dim=cfg.d_model) if {"txt_rec", "txt_cls", "vqa"} & ts else None
-        mos = MoseiEmbedder(output_dim=cfg.d_model) if "vid_cls" in ts else None
-        model = MoE_SemCom(cfg, self.rcfg, vis, txt, mos)
-        ck = os.path.join(self.pdir, self.cfg.moe.checkpoint)
-        sd = torch.load(ck, map_location="cpu", weights_only=False)
+        model, mcfg, rcfg, sd = mf.build_model(self.pdir, self.cfg.moe.checkpoint)
         model.load_state_dict(sd, strict=True)
         model.eval()
         for p in model.parameters():
             p.requires_grad_(False)
-        self.ckpt_stem = os.path.splitext(os.path.basename(ck))[0]
-        print(f"[moe] loaded {ck}", file=sys.stderr, flush=True)
-        return model
+        ck = self.cfg.moe.checkpoint
+        self.ckpt_stem = self.cfg.moe.cache_tag or os.path.splitext(os.path.basename(ck))[0]
+        print(f"[moe] loaded {ck}: channel dims {mcfg.channel_router_dims}", file=sys.stderr, flush=True)
+        return model, mcfg, rcfg
 
     def _move_runtime_parts(self, device):
         m = self.model
@@ -184,13 +180,9 @@ class MoEBackend:
         for bi, batch in enumerate(loader):
             ids = next(order_iter)
             inp = batch_to_inputs(batch)
-            v = inp.get("vision_tokens"); t = inp.get("text_tokens"); a = inp.get("audio_tokens")
-            mv = lambda z: z.to(self.dev) if torch.is_tensor(z) else z
             B = len(ids)
-            x, pad, mod_masks = enc._embed(mv(v), mv(t), mv(a), task, B, self.dev)
-            mod = torch.zeros(pad.shape, dtype=torch.int8, device=self.dev)
-            for name, m in mod_masks.items():
-                mod[m] = self.mcfg.active_modalities.index(name)
+            x, pad, mod = mf.embed(self.model, self.mcfg, task, inp, self.dev)
+            mod = mod.to(torch.int8)
             labels = inp["labels"].long()
             for r in range(B):
                 rows["x"].append(x[r].half().cpu())
@@ -257,57 +249,18 @@ class MoEBackend:
             mod[r, :n] = c["mod"][o: o + n].long()
         return x.to(self.dev).float(), pad.to(self.dev), mod.to(self.dev)
 
-    # ------------------------------------------------------------------ forward pieces
+    # ------------------------------------------------------------------ forward
     def encode(self, t: str, x, pad, mod, lam):
         """Semantic encoder from X^(0) with per-sample prices. lam [B, L]. Returns features, FFN MACs [B]."""
-        enc = self.model.semantic_encoder
-        B, T, _ = x.shape
-        x = enc.fusion_ln(x)
-        pos = torch.arange(T, device=self.dev).unsqueeze(0).expand(B, T)
-        task_idx = torch.tensor(self.rcfg.task_selection.index(t), device=self.dev)
-        x = x + enc.pos_emb(pos) + enc.modality_emb(mod) + enc.task_emb(task_idx).view(1, 1, -1)
-        attn_mask = pad[:, None, None, :]
-        ffn_macs = torch.zeros(B, device=self.dev, dtype=torch.float64)
-        for l, blk in enumerate(enc.blocks):
-            x, _, _ = blk.attn(x, pad_mask=pad, attn_mask=attn_mask)
-            x, macs = self._ffn(blk.ffn, x, pad, lam[:, l])
-            ffn_macs += macs
-        return enc.ln_f(x), ffn_macs
-
-    def _ffn(self, ffn, x, pad, lam_l):
-        B, T, D = x.shape
-        h = ffn.norm(x).reshape(B * T, D)
-        probs = F.softmax(ffn.router(h), dim=-1, dtype=torch.float32)
-        _, z, gate = price_topk(probs, lam_l.float().repeat_interleave(T), self.h_tilde, ffn.topk)
-        y = torch.zeros_like(h)
-        for e, expert in enumerate(ffn.experts):
-            tok = torch.nonzero(z[:, e] > 0).squeeze(-1)
-            if tok.numel() == 0:
-                continue
-            y.index_add_(0, tok, gate[tok, e].unsqueeze(-1).to(h.dtype) * expert(h[tok]))
-        macs = ((z * (2 * self.sys.d * self.h)).sum(-1).view(B, T) * pad).sum(-1).double()
-        return x + y.reshape(B, T, D), macs
+        f, macs, _ = mf.encode(self.model, self.rcfg, t, x, pad, mod, lam, self.h, self.h_tilde, self.sys.d)
+        return f, macs
 
     def channel(self, s, snr_lin):
-        """Per-sample AWGN after power normalization: CN(0, 1/gamma_u) on unit-power symbols."""
-        B = s.shape[0]
-        flat = s.reshape(B, -1)
-        odd = flat.shape[1] % 2 == 1
-        if odd:
-            flat = torch.cat([flat, flat.new_zeros(B, 1)], dim=1)
-        c = flat.view(B, -1, 2)
-        power = (c ** 2).sum(-1).mean(-1).clamp_min(torch.finfo(c.dtype).eps)
-        c = c / power.sqrt().view(B, 1, 1)
-        c = c + torch.sqrt(1.0 / (2 * snr_lin)).view(B, 1, 1).to(c.dtype) * torch.randn_like(c)
-        y = c.reshape(B, -1)
-        if odd:
-            y = y[:, :-1]
-        return y.reshape(s.shape)
+        return mf.channel(s, snr_lin)
 
     @torch.no_grad()
     def forward_requests(self, t: str, rows, lam, j, snr_dB):
         """Score and FFN MACs of requests `rows` of task t. lam [B, L], j [B], snr_dB [B] (device tensors)."""
-        m = self.model
         x, pad, mod = self._gather(t, rows)
         feats, ffn = self.encode(t, x, pad, mod, lam)
         score = torch.zeros(len(rows), device=self.dev)
@@ -315,10 +268,7 @@ class MoEBackend:
         snr_lin = 10 ** (snr_dB.float() / 10)
         for jj in j.unique().tolist():
             sel = torch.nonzero(j == jj).squeeze(-1)
-            s = m.channel_encoder.experts[jj](feats[sel])
-            r = self.channel(s, snr_lin[sel])
-            dec = m.channel_decoder.experts[jj](r)
-            logits = m.semantic_decoder(dec, t, pad_mask=pad[sel])
+            logits = mf.decode(self.model, t, feats[sel], pad[sel], jj, snr_lin[sel])
             score[sel] = (logits.argmax(-1) == labels[sel]).float()
         return score, ffn
 

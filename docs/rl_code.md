@@ -117,3 +117,20 @@ Without it, a VQA request's compute (about 10 mJ) and its transmit energy (up to
 
 Note: MOSEI requests always have 150 token positions (3 x 50, zero-padded). The model computes and transmits all
 150, but N_u counts only the valid ones (48 in the example above), so its workload is undercounted about 3x.
+
+## Stage-1 fine-tune with smaller k_j (`RL/finetune.py`, 2026-12-15)
+
+Decided with Duc: leave the embedder out of E_u (`system.include_embedder: false`), and retrain with smaller
+compression experts so SNR and k_j matter. `RL/configs/finetune_smallk.yaml`:
+- starts from `moe_248M.pth`; new compression/decompression experts with 8/16/32/64 real dims per token
+  (k_j = 4/8/16/32 complex symbols), freshly initialized, built with the same rule as pretraining;
+- embedders fully frozen (so the RL's cached embedder outputs stay valid: run the RL with
+  `moe.cache_tag=moe_248M`); MoE encoder, embeddings, channel experts and heads are trained;
+- first 2,000 steps train only the new channel experts, then everything else joins (lr 5e-5, new parts 3e-4);
+- random prices: per sample and layer, 0 with probability 0.3, else U(-4, 4); load balancing as in pretraining;
+- SNR curriculum kept, but per sample and applied as the post-equalization SNR (AWGN):
+  U(10, 20) dB for the first 20% of epochs, lower bound falling to -15 dB by 50%, then U(-15, 20);
+- 15 epochs x 1,000 steps, batch 64, about 0.43 s per step (about 2 h), 7.5 GB GPU.
+
+The RL backend reads the channel widths from the checkpoint and overrides k_j and the compression MACs;
+set `model.k` in the config to the same values to keep the config readable.
