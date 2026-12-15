@@ -108,6 +108,11 @@ def make_loaders(cfg, pdir, mcfg, rcfg):
             mk = lambda sp: VQAv2Task(root=os.path.join(pdir, "data", "vqav2"), split=sp, tokenizer=tok, task="vqa",
                                       max_len=32, patch_size=16, top_k=mcfg.task_output_dims["vqa"])
             train[t], test[t] = mk("train"), mk("validation")
+        elif t == "img_rec":
+            from dataset import CIFAR10ImageTask
+            root = os.path.join(pdir, "data")
+            train[t] = CIFAR10ImageTask(root, train=True, task=t, patch_size=mcfg.patch_size)
+            test[t] = CIFAR10ImageTask(root, train=False, task=t, patch_size=mcfg.patch_size)
         elif t == "txt_cls":
             train[t], test[t] = SST2TextTask("train", tok, task=t, max_len=128), SST2TextTask("validation", tok, task=t, max_len=128)
         elif t == "vid_cls":
@@ -116,8 +121,9 @@ def make_loaders(cfg, pdir, mcfg, rcfg):
         else:
             raise ValueError(t)
     pad_id = tok.pad_token_id
+    from dataset import collate_img
     coll = {"txt_cls": lambda b: collate_text(b, pad_id=pad_id), "vqa": lambda b: collate_vqa(b, pad_id=pad_id),
-            "vid_cls": mosei_collate_fn}
+            "vid_cls": mosei_collate_fn, "img_rec": collate_img}
     kw = dict(num_workers=cfg.num_workers, pin_memory=True, persistent_workers=cfg.num_workers > 0)
     tr = {t: DataLoader(train[t], batch_size=cfg.batch_size, shuffle=True, collate_fn=coll[t], **kw) for t in train}
     te = {t: DataLoader(test[t], batch_size=cfg.batch_size, shuffle=True, collate_fn=coll[t], **kw) for t in test}
@@ -125,8 +131,9 @@ def make_loaders(cfg, pdir, mcfg, rcfg):
     return batcher, te
 
 
-def labels_of(inp, device):
-    return inp["labels"].to(device).long()
+def labels_of(inp, device, task=None):
+    y = inp["labels"].to(device)
+    return y.float() if task == "img_rec" else y.long()   # img_rec: the target image
 
 
 @torch.no_grad()

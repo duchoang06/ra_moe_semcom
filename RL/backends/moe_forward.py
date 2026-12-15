@@ -41,6 +41,14 @@ def build_model(pdir: str, checkpoint: str | None, channel_dims: list[int] | Non
     sd = None
     if checkpoint is not None:
         ck = checkpoint if os.path.isabs(checkpoint) else os.path.join(pdir, checkpoint)
+        side = ck[:-len(".pth")] + ".config.json" if ck.endswith(".pth") else None
+        if side and os.path.exists(side):
+            # configs saved by pretrained/main.py next to the checkpoint (task list, n_tasks, channel dims, ...)
+            import dataclasses, json
+            with open(side) as fh:
+                saved = json.load(fh)
+            known = lambda cls, d: {k: v for k, v in d.items() if k in {f.name for f in dataclasses.fields(cls)}}
+            mcfg, rcfg = ModelConfig(**known(ModelConfig, saved["model"])), RunConfig(**known(RunConfig, saved["run"]))
         sd = torch.load(ck, map_location="cpu", weights_only=False)
         channel_dims = channel_dims or channel_dims_from_state_dict(sd)
     if channel_dims:
