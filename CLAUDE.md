@@ -20,6 +20,7 @@ the MoE SemCom model) is done. Stage 2 is the RL-based RA (PID-Lagrangian MAPPO)
 - `docs/code_overview.md`: how `pretrained/` works, and the **Gaps vs spec** section
 - `docs/server_setup.md`: environment, GPU and how to launch jobs
 - `docs/experiments.md`: log of runs and results
+- `docs/rl_code.md`: the RL code in `RL/`, how to run it, choices not fixed by the paper, first findings
 
 ## Environment
 
@@ -73,6 +74,11 @@ pretrained/            Stage 1 MoE SemCom model. In stage 2 it is the environmen
   train_test_utils.py  train_step / eval_step / eval_epoch
   data/  checkpoints/  log/   (datasets 53 GB, checkpoints, training logs)
 RL/                    Stage 2: RL resource allocation (new code goes here)
+  train.py evaluate.py  entry points (python -m RL.train --config RL/configs/<name>.yaml)
+  env.py system.py      vectorized environment and system model (energy, delay, reserve, floors)
+  networks.py ppo.py    set-attention actor/critic, feasible action mapping, GAE, PPO, PID
+  backends/             surrogate (fast stand-in) and moe (live frozen pretrained model)
+  configs/ tests/       YAML configs (default, tiny, moe, moe_tiny) and unit tests
 docs/                  spec, code overview, server setup, experiments, paper/ drafts
 runs/                  per-run outputs (gitignored)
 ```
