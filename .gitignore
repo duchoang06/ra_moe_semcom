@@ -95,3 +95,7 @@ Thumbs.db
 # Backups
 *.bak
 *.orig
+
+# Claude Code local state
+.claude/worktrees/
+.claude/settings.local.json
