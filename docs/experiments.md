@@ -5,6 +5,18 @@ Newest first. One entry per run: date, command/config, checkpoint, log, headline
 The pretraining eval accuracies below are at AWGN, 15 dB, with a random channel width per batch
 (see code_overview.md, Gaps vs spec (b)).
 
+## 2026-12-15: why SST-2 and MOSEI are flat in SNR (no training)
+- Script: `python -m RL.analysis.flat_tasks_probe <checkpoint> 80` (872 SST-2 / 4643 MOSEI test requests), on
+  moe_smallk_snr10_awgn and moe_248M.
+- No leak around the channel: with the features shuffled across the batch (own pad mask kept) accuracy falls to
+  chance (SST-2 0.51-0.53, MOSEI 0.60 = 0.71^2 + 0.29^2); length vs label correlation 0.02.
+- The channel does carry the label, it just needs very few bits: accuracy reaches the prior only at very low SNR.
+  smallk, k4 / k32: SST-2 0.83 / 0.84 at 0 dB, 0.56 / 0.84 at -10, 0.49 / 0.74 at -20; MOSEI 0.79 / 0.79 at -20,
+  0.60 / 0.78 at -30, 0.48 / 0.71 at -40. Shannon: 1 bit over n complex symbols needs SNR about ln2/n, i.e.
+  -21 dB (SST-2, 23 tokens x 4) to -38 dB (MOSEI, 150 positions x 32); the cliffs sit about 10 dB above that.
+- The ceilings (SST-2 0.84 with frozen BERT, MOSEI 0.79 with the GloVe/FACET/COVAREP features) come from the
+  semantic encoder, not the channel. MOSEI also transmits its padded positions (150 sent, 74 valid on average).
+
 ## 2026-12-15: pretraining from scratch, smaller k_j, fixed 10 dB AWGN (`runs/20261215-0649_pretrain-smallk`, tmux `rl-pretrain-smallk`)
 - From `pretrained/`: `python -u main.py --config configs/smallk_snr10_awgn.yaml` (moe_env), seed 2026, 60 epochs x 1000
   steps, 2 h 9 min, peak GPU 10.9 GB. k_j = 4/8/16/32 (channel dims 8/16/32/64), SNR fixed at 10 dB AWGN for training and
