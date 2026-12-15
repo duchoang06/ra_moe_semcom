@@ -298,6 +298,10 @@ if __name__ == "__main__":
     if os.path.exists(final_path):  # never overwrite an existing checkpoint
         final_path = final_path.replace(".pth", f"_{datetime.datetime.now().strftime('%H%M%S')}.pth")
     torch.save(model.state_dict(), final_path)
+    # Sidecar with the full configs, so other code (RL/) can rebuild this model (task list, channel dims)
+    import json
+    with open(final_path.replace(".pth", ".config.json"), "w") as f:
+        json.dump({"model": dataclasses.asdict(cfg), "run": dataclasses.asdict(run_cfg)}, f, indent=1)
     print(f"Saved final checkpoint {final_path}")
 
 # nohup python -u main.py > ./log/moe_60M_fixedconfig_$(date +%Y%m%d_%H%M%S).log 2>&1 &

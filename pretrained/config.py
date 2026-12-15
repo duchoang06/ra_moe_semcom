@@ -85,6 +85,10 @@ class ModelConfig:
 
     max_seq_len: int = 512
 
+    # Peak-to-peak pixel range for the img_rec PSNR. The ViT processor maps pixels to [-1, 1]
+    # (mean 0.5, std 0.5), so 2.0 is the correct value; 1.0 (old default) reports PSNR 6.02 dB too low.
+    max_pixel_val: float = 1.0
+
     # image size
     img_size: int = 224
     patch_size: int = 16

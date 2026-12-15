@@ -1,0 +1,23 @@
+# Same as smallk_snr10_awgn.yaml, plus image reconstruction (CIFAR-10) as a fourth task.
+# Run from inside pretrained/:  python -u main.py --config configs/smallk_snr10_awgn_imgrec.yaml
+# Anything not listed keeps the default in config.py (the moe_248M settings).
+model:
+  n_tasks: 4                        # size of the task embedding = len(run.task_selection)
+  channel_dims: [8, 16, 32, 64]     # real dims per token -> k_j = [4, 8, 16, 32] complex symbols
+  max_pixel_val: 2.0                # images are ViT-normalized to [-1, 1]
+run:
+  # 6-task probs (img_rec, img_cls, vqa, txt_rec, txt_cls, vid_cls) = (0.103, 0.034, 0.632, 0.127, 0.042, 0.063),
+  # renormalized over (img_rec, vqa, txt_cls, vid_cls) by their sum 0.840
+  task_selection: [img_rec, vqa, txt_cls, vid_cls]
+  sample_task_probs: [0.1226, 0.7524, 0.0500, 0.0750]
+  channel_curriculum: false         # no SNR/fading curriculum
+  snr_dB: 10.0                      # fixed for the whole run (train and eval)
+  fading: none                      # AWGN
+  freeze_embedders: true            # all BERT and ViT layers frozen
+  num_epochs: 60
+  steps_per_epoch: 1000
+  eval_every: 5
+  seed: 2026
+  data_dir: /home/necphy/duc_sr/ra_moe_semcom/pretrained/data
+  ckpt_dir: /home/necphy/duc_sr/ra_moe_semcom/pretrained/checkpoints
+  ckpt_name: moe_smallk_snr10_awgn_imgrec
