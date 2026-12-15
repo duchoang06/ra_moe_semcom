@@ -1,0 +1,480 @@
+% =====================================================================
+% Revision of Section III (Proposed Design) + small Section II changes
+% Based on main_longterm.tex (2026-12-10) and the review of 2026-12-10.
+% Each block says where it goes and what it replaces.
+% =====================================================================
+
+
+% ---------------------------------------------------------------------
+% PART 0 -- PREAMBLE
+% Add after \input{defs.tex} if defs.tex does not already define it.
+% (IEEEtran has no proposition environment; IEEEproof is built in.)
+% ---------------------------------------------------------------------
+\newtheorem{proposition}{Proposition}
+
+
+% ---------------------------------------------------------------------
+% PART A1 -- Section II, "Computation Cost at Devices"
+% INSERT right after the sentence that ends
+%   "... every token is routed to the $K$ largest experts at each layer."
+% (Section III uses W_{u,j}^max; it was first used there without definition.)
+% ---------------------------------------------------------------------
+For later use, we write $W_{u,j}^{\max}$ for \eqref{eq:workload_upper} evaluated at $c_{u,j}=1$, so that $W_u^{\max}=\sum_{j\in\mathcal C}c_{u,j}W_{u,j}^{\max}$.
+
+
+% ---------------------------------------------------------------------
+% PART A2 -- Section II, "Battery Dynamics, ..." (start of the subsection)
+% REPLACES the sentence
+%   "To adapt to instantaneous channel gains, ... the BS operates under a
+%    causal policy $\pi \in \Pi$, which determines $\boldsymbol\delta[\tau]$
+%    based solely on $\mathcal I[\tau]$ and $\tau$."
+% Changes: the policy may be randomized (Section III deploys a stochastic
+% policy); the i.i.d. assumption needed for a Markov state; the static
+% device parameters are known to the BS.
+% ---------------------------------------------------------------------
+To adapt to instantaneous channel gains, request metadata, and remaining battery levels without anticipating future realizations or observing $\mathbf X_u^{(0)}[\tau]$, the BS operates under a causal, possibly randomized, policy $\pi \in \Pi$, which selects $\boldsymbol\delta[\tau]$ based solely on $\mathcal I[\tau]$ and $\tau$.
+We assume that the requested tasks, the latency requirements, the source samples, and the fading coefficients $h_u[\tau]$ are drawn independently across epochs from fixed distributions and do not depend on past decisions.
+The static device parameters $\kappa_u$, $f_u$, $\rho_u$, $P_u^{\max}$, and $E_u^{\mathrm{bat}}$, as well as the tolerances $\epsilon_u$ in \eqref{eq:latency_reliability}, are known to the BS.
+
+
+% ---------------------------------------------------------------------
+% PART A3 -- Section II, "Device Battery Budgets"
+% REPLACES the sentence
+%   "We assume that $E_u^{\mathrm{bat}}$ is large enough to cover $T$ epochs
+%    of worst-case encoding energy plus minimum uplink transmission energy
+%    (...) so that \eqref{eq:battery_admissible} admits a feasible
+%    multi-device decision in every epoch on every sample path."
+% Reason: a large battery alone does not keep (c3) feasible, because a
+% policy can overspend early. The new text states the exact assumption and
+% points to the rule in Section III that keeps (c3) feasible.
+% ---------------------------------------------------------------------
+Let $N^{\max}$ denote the largest number of input tokens of any request, and let $\bar W_{u,j}^{\max}$ denote the largest value of $W_{u,j}^{\max}$ over all tasks $t\in\mathcal T$ and all input lengths $N_u\le N^{\max}$.
+We define
+\begin{equation}
+    e_u^{\min}\triangleq\min_{j\in\mathcal C}\bigg(\frac{p^{\min}UN^{\max}k_j}{B}+\frac{\kappa_uf_u^2}{\rho_u}\bar W_{u,j}^{\max}\bigg),
+    \label{eq:emin}
+\end{equation}
+which upper-bounds the energy that device $u$ needs for any single request when it transmits at the minimum power $p^{\min}$ over an equal bandwidth share $B/U$ with the compression expert that attains the minimum in \eqref{eq:emin}.
+We assume that $E_u^{\mathrm{bat}}\ge T e_u^{\min}$ for every $u\in\mathcal U$, i.e., a full battery can serve $T$ such requests.
+This assumption alone does not make \eqref{eq:battery_admissible} feasible in every epoch, because a decision that spends most of the remaining energy early can leave too little for later epochs.
+Section~\ref{subsec:feasible} gives a decision rule that keeps \eqref{eq:battery_admissible} feasible in every epoch on every sample path.
+
+
+% ---------------------------------------------------------------------
+% PART B -- Section III
+% REPLACES everything from "\section{Proposed Design}" up to (not
+% including) "\section{Numerical Results}".
+% New citation keys (BibTeX in PART C): altman1999cmdp, stooke2020pid,
+% yu2022mappo, schulman2017ppo, schulman2016gae, lee2019set.
+% ---------------------------------------------------------------------
+\section{Proposed Design}
+\label{sec:algo}
+
+Problem~\eqref{prob:main_prob} has no closed-form expression for the conditional task quality $\bar Q_u[\tau]$ or for the distribution of the encoding workload $W_u[\tau]$.
+We therefore solve it with constrained reinforcement learning (RL), which needs only the sampling access described in Section~\ref{subsec:battery}.
+We cast \eqref{prob:main_prob} as a finite-horizon constrained Markov decision process (CMDP)~\cite{altman1999cmdp} and train the BS policy with a PID-Lagrangian~\cite{stooke2020pid} variant of multi-agent proximal policy optimization (MAPPO)~\cite{yu2022mappo}.
+The design has three components, one for each feature of \eqref{prob:main_prob} identified in Section~\ref{subsec:opt}:
+(i)~a primal--dual update with separate reward and cost critics enforces the long-term constraints \eqref{c1}--\eqref{c2} from sampled task scores and deadline outcomes alone, without a model of $\bar Q_u[\tau]$ or $W_u[\tau]$ (first feature);
+(ii)~an action mapping with an energy reserve satisfies the per-epoch constraints \eqref{c3}--\eqref{c8} on every sample path and keeps them satisfiable in all later epochs, while the remaining energy and the remaining time in the observation let the policy shift energy across epochs (second feature); and
+(iii)~a permutation-equivariant self-attention network shares its parameters across devices and makes each device's decision depend on the whole batch, which captures the competition for bandwidth and server capacity (third feature).
+
+\subsection{Finite-Horizon CMDP}
+\label{subsec:cmdp}
+
+We treat each device $u\in\mathcal U$ as an agent whose decision in epoch $\tau$ is $\boldsymbol\delta_u[\tau]\triangleq(\boldsymbol\lambda_u[\tau],\mathbf c_u[\tau],b_u[\tau],p_u[\tau],f^{\mathrm s}_u[\tau])$, so that $\boldsymbol\delta[\tau]=\{\boldsymbol\delta_u[\tau]\}_{u\in\mathcal U}$.
+All agents share one set of policy parameters, and their decisions are computed jointly at the BS, which observes the whole batch.
+Execution is therefore centralized; the multi-agent view serves parameter sharing across devices and the per-agent policy update in Section~\ref{subsec:training}.
+
+\subsubsection{Observation and State}
+At the start of epoch $\tau$, the BS forms a feature vector $\mathbf o_u[\tau]\in\mathbb R^{d_o}$ for each device $u$ from $\mathcal I[\tau]$, the static parameters of device $u$, and the current dual multipliers $\mu_t\ge0$ of \eqref{c1} and $\nu_u\ge0$ of \eqref{c2} (Section~\ref{subsec:training}):
+\begin{align}
+    \mathbf o_u[\tau]=\Big[
+    &\operatorname{onehot}(t_u[\tau])^{\mathsf T},\
+    \frac{N_u[\tau]}{N^{\max}},\
+    \log\!\big(g_u|h_u[\tau]|^2\big),
+    \nonumber\\
+    &\frac{D_u^{\max}[\tau]}{D_{\mathrm{ref}}},\
+    \frac{E_u^{\mathrm{rem}}[\tau]}{E_{\mathrm{ref}}},\
+    \frac{E_u^{\mathrm{sp}}[\tau]}{e_u^{\min}},\
+    \frac{\tau}{T},
+    \nonumber\\
+    &\boldsymbol\varsigma_u^{\mathsf T},\
+    \mu_{t_u[\tau]},\
+    \nu_u
+    \Big]^{\mathsf T},
+    \label{eq:local_obs}
+\end{align}
+where $\operatorname{onehot}(t)\in\{0,1\}^{|\mathcal T|}$ indicates task $t$, $D_{\mathrm{ref}}$ and $E_{\mathrm{ref}}$ are fixed normalization constants, and $E_u^{\mathrm{sp}}[\tau]$ is the spendable energy defined in \eqref{eq:spendable}, so that $E_u^{\mathrm{sp}}[\tau]/e_u^{\min}$ counts how many worst-case minimum-cost requests the spendable energy can still pay for.
+The vector $\boldsymbol\varsigma_u$ collects the static parameters of device $u$, namely its energy per MAC $\kappa_uf_u^2/\rho_u$, its MAC throughput $\rho_uf_u$, its maximum transmit power $P_u^{\max}$, and its tolerance $\epsilon_u$, each normalized by a fixed reference value (logarithmically for the first two).
+Because the actor is shared across devices, $\boldsymbol\varsigma_u$ is what allows it to treat heterogeneous devices differently, and the absolute energy $E_u^{\mathrm{rem}}[\tau]/E_{\mathrm{ref}}$ distinguishes batteries of different sizes.
+The remaining time $\tau/T$ and the spendable energy are included because, over a finite horizon, the best decision depends on how much time and energy are left.
+
+The global state is the matrix $\mathbf O[\tau]\triangleq[\mathbf o_1[\tau]^{\mathsf T};\ldots;\mathbf o_U[\tau]^{\mathsf T}]\in\mathbb R^{U\times d_o}$.
+Under the independence assumption in Section~\ref{subsec:battery}, the state of epoch $\tau+1$ depends on the past only through $\mathbf O[\tau]$ and $\boldsymbol\delta[\tau]$, via the battery update \eqref{eq:battery_dynamics}; with the multipliers held fixed, $\mathbf O[\tau]$ is therefore a Markov state.
+The multipliers are frozen after training (Section~\ref{subsec:complexity}), so the deployed policy depends only on $\mathcal I[\tau]$, $\tau$, and the static parameters, as required in Section~\ref{subsec:battery}.
+
+\subsubsection{Action}
+The action is the epoch decision $\boldsymbol\delta[\tau]$.
+The actor outputs a latent action $\tilde{\boldsymbol\delta}[\tau]=\{\tilde{\boldsymbol\delta}_u[\tau]\}_{u\in\mathcal U}$, which a deterministic mapping converts into a decision $\boldsymbol\delta[\tau]$ that satisfies \eqref{c3}--\eqref{c8} (Section~\ref{subsec:feasible}).
+
+\subsubsection{Reward}
+The team reward of epoch $\tau$ is the negative total device energy,
+\begin{equation}
+    R[\tau]=-\frac{1}{E_{\mathrm{ref}}}\sum_{u\in\mathcal U}E_u[\tau].
+    \label{eq:rl_reward}
+\end{equation}
+We use no discounting (discount factor $1$), because \eqref{obj} is an undiscounted sum over a finite horizon; the expected return $\mathbb E_\pi[\sum_{\tau=1}^{T}R[\tau]]$ then equals the negative of \eqref{obj} scaled by $1/E_{\mathrm{ref}}$.
+
+\subsubsection{Constraint Costs}
+During offline training, labeled samples are available, so executing the MoE encoder, the wireless channel, and the decoder on the sampled batch yields the per-epoch costs
+\begin{align}
+    \chi_t^{\mathrm{acc}}[\tau]&=\frac{1}{U}\sum_{u\in\mathcal U_t[\tau]}\Big(Q_t^{\min}-s_t\big(\hat y_u[\tau],y_u[\tau]\big)\Big),
+    \label{eq:cost_acc}\\
+    \chi_u^{\mathrm{lat}}[\tau]&=\mathds 1\!\left\{D_u[\tau]>D_u^{\max}[\tau]\right\}-\epsilon_u,
+    \label{eq:cost_lat}
+\end{align}
+for each $t\in\mathcal T$ and $u\in\mathcal U$.
+By the law of iterated expectations (Section~\ref{subsec:battery}), \eqref{c1} is equivalent to $\mathbb E_\pi[\sum_{\tau=1}^{T}\chi_t^{\mathrm{acc}}[\tau]]\le0$ for all $t$, and, after multiplying \eqref{c2} by $T$ and using $\mathds 1\{D_u[\tau]\le D_u^{\max}[\tau]\}=1-\mathds 1\{D_u[\tau]>D_u^{\max}[\tau]\}$, \eqref{c2} is equivalent to $\mathbb E_\pi[\sum_{\tau=1}^{T}\chi_u^{\mathrm{lat}}[\tau]]\le0$ for all $u$.
+The positive factor $1/U$ in \eqref{eq:cost_acc} does not change the constraint; it puts both costs on the same per-request scale, so that one set of controller gains in Section~\ref{subsec:training} suits both.
+Problem~\eqref{prob:main_prob} is thus the CMDP of maximizing the expected return subject to the expected cumulative costs being non-positive, over policies whose decisions satisfy \eqref{c3}--\eqref{c8}.
+The task scores and labels are needed only during training; the deployed policy does not use them.
+
+\subsection{Actor--Critic Architecture}
+\label{subsec:arch}
+
+A multilayer perceptron (MLP) actor applied to the concatenated features of all $U$ devices would have input and output sizes that grow with $U$ and would ignore that devices are interchangeable up to their features.
+We instead use a weight-shared set-attention architecture~\cite{lee2019set}.
+
+\subsubsection{Cross-Device Self-Attention Encoder}
+Each $\mathbf o_u[\tau]$ is projected to a $d_v$-dimensional embedding by a shared linear layer followed by layer normalization and a GELU activation.
+The resulting matrix in $\mathbb R^{U\times d_v}$ passes through $N_{\mathrm{attn}}$ multi-head self-attention blocks without positional encodings, each with residual connections and a feed-forward layer, which yields the device embeddings $\mathbf V[\tau]=[\mathbf v_1[\tau]^{\mathsf T};\ldots;\mathbf v_U[\tau]^{\mathsf T}]\in\mathbb R^{U\times d_v}$.
+Through self-attention, $\mathbf v_u[\tau]$ combines device $u$'s own channel, battery, and request with the load of the whole batch (e.g., the token counts, deadlines, and channel gains of the other devices).
+The encoder is permutation-equivariant, i.e., permuting the devices permutes the embeddings in the same way, and its parameters do not depend on $U$.
+
+\subsubsection{Centralized Critic}
+The critic has its own self-attention encoder, which produces embeddings $\mathbf v_u^{\mathrm c}[\tau]$ and their mean $\bar{\mathbf v}^{\mathrm c}[\tau]=\frac1U\sum_{u\in\mathcal U}\mathbf v_u^{\mathrm c}[\tau]$.
+It outputs (i)~the reward value $V_\phi^{r}(\mathbf O[\tau])$ and (ii)~the $|\mathcal T|$ accuracy-cost values $V_\phi^{\mathrm{acc},t}(\mathbf O[\tau])$ from $\bar{\mathbf v}^{\mathrm c}[\tau]$, and (iii)~the $U$ latency-cost values $V_\phi^{\mathrm{lat},u}(\mathbf O[\tau])$ from $[\mathbf v_u^{\mathrm c}[\tau]^{\mathsf T},\bar{\mathbf v}^{\mathrm c}[\tau]^{\mathsf T}]^{\mathsf T}$ through one head shared by all devices.
+Keeping a separate value for the reward and for each cost, rather than one value of the Lagrangian, keeps each regression target unchanged when the multipliers change during training.
+
+\subsection{Feasible Action Mapping}
+\label{subsec:feasible}
+
+Rather than penalizing violations of \eqref{c3}--\eqref{c8} in the reward, we build them into the mapping from latent actions to decisions.
+The bandwidth, server-frequency, power, price, and expert constraints \eqref{c4}--\eqref{c8} only restrict the current epoch.
+The battery constraint \eqref{c3} also affects later epochs, and we treat it first.
+
+\subsubsection{Energy Reserve}
+Constraint~\eqref{c3} alone does not keep later epochs feasible: a decision that spends almost all of $E_u^{\mathrm{rem}}[\tau]$ in epoch $\tau$ can leave too little energy to satisfy \eqref{c3} in epoch $\tau+1$.
+We therefore reserve, in epoch $\tau$, the energy that the remaining $T-\tau$ epochs need at the per-request bound \eqref{eq:emin}, and define the spendable energy
+\begin{equation}
+    E_u^{\mathrm{sp}}[\tau]\triangleq E_u^{\mathrm{rem}}[\tau]-(T-\tau)\,e_u^{\min}.
+    \label{eq:spendable}
+\end{equation}
+Let $E_{u,j}^{\mathrm{enc,max}}[\tau]\triangleq\frac{\kappa_uf_u^2}{\rho_u}W_{u,j}^{\max}[\tau]$ denote the worst-case encoding energy of the current request with compression expert $j$.
+We replace \eqref{c3} by the tightened constraint
+\begin{equation}
+    E_u^{\mathrm{tx}}[\tau]+\sum_{j\in\mathcal C}c_{u,j}[\tau]\,E_{u,j}^{\mathrm{enc,max}}[\tau]\le E_u^{\mathrm{sp}}[\tau],
+    \label{eq:battery_reserve}
+\end{equation}
+which implies \eqref{c3} because $E_u^{\mathrm{sp}}[\tau]\le E_u^{\mathrm{rem}}[\tau]$.
+Constraint~\eqref{eq:battery_reserve} is sufficient but not necessary for keeping \eqref{c3} feasible, so it can be conservative.
+
+Given $b_u[\tau]$, the compression experts that satisfy \eqref{eq:battery_reserve} at the minimum power $p^{\min}$ form the admissible set
+\begin{align}
+    \mathcal C_u^{\mathrm{adm}}[\tau]\triangleq\bigg\{j\in\mathcal C:\ &\frac{p^{\min}N_u[\tau]k_j}{b_u[\tau]}
+    \nonumber\\
+    &+E_{u,j}^{\mathrm{enc,max}}[\tau]\le E_u^{\mathrm{sp}}[\tau]\bigg\}.
+    \label{eq:adm_comp}
+\end{align}
+To keep this set non-empty, each device receives the bandwidth floor
+\begin{equation}
+    b_u^{\mathrm{fl}}[\tau]\triangleq\max\bigg\{b_{\min},\min_{j\in\mathcal C_u^{+}[\tau]}\frac{p^{\min}N_u[\tau]k_j}{E_u^{\mathrm{sp}}[\tau]-E_{u,j}^{\mathrm{enc,max}}[\tau]}\bigg\},
+    \label{eq:bw_floor}
+\end{equation}
+where $\mathcal C_u^{+}[\tau]\triangleq\{j\in\mathcal C:E_{u,j}^{\mathrm{enc,max}}[\tau]<E_u^{\mathrm{sp}}[\tau]\}$.
+In words, $b_u^{\mathrm{fl}}[\tau]$ is the smallest bandwidth, not below $b_{\min}$, at which at least one compression expert satisfies \eqref{eq:battery_reserve} with transmit power $p^{\min}$.
+The following result shows that the floors always fit within $B$ and that \eqref{c3} stays feasible in every epoch.
+
+\begin{proposition}
+\label{prop:feasible}
+Suppose that $E_u^{\mathrm{bat}}\ge Te_u^{\min}$ for every $u\in\mathcal U$, and that in every epoch the BS selects $b_u[\tau]\ge b_u^{\mathrm{fl}}[\tau]$ for all $u$ and a decision that satisfies \eqref{eq:battery_reserve}.
+Then, for every $u$ and $\tau$ and on every sample path,
+(a)~$E_u^{\mathrm{sp}}[\tau]\ge e_u^{\min}$;
+(b)~$\mathcal C_u^{+}[\tau]\neq\varnothing$ and $\sum_{u\in\mathcal U}b_u^{\mathrm{fl}}[\tau]\le B$;
+(c)~$\mathcal C_u^{\mathrm{adm}}[\tau]\neq\varnothing$; and
+(d)~\eqref{c3} holds.
+Hence such a selection is possible in every epoch.
+\end{proposition}
+
+\begin{IEEEproof}
+We prove (a)--(c) for epoch $\tau$ assuming (a) holds at $\tau$, and then show that (a) holds at $\tau+1$; since $E_u^{\mathrm{sp}}[1]=E_u^{\mathrm{bat}}-(T-1)e_u^{\min}\ge e_u^{\min}$, induction covers all epochs.
+
+(b) Let $j^\star$ attain the minimum in \eqref{eq:emin}.
+Since $N_u[\tau]\le N^{\max}$ and $W_{u,j^\star}^{\max}[\tau]\le\bar W_{u,j^\star}^{\max}$, part~(a) gives
+$E_u^{\mathrm{sp}}[\tau]-E_{u,j^\star}^{\mathrm{enc,max}}[\tau]\ge e_u^{\min}-\frac{\kappa_uf_u^2}{\rho_u}\bar W_{u,j^\star}^{\max}=\frac{p^{\min}UN^{\max}k_{j^\star}}{B}>0$.
+Thus $j^\star\in\mathcal C_u^{+}[\tau]$, and evaluating the minimum in \eqref{eq:bw_floor} at $j^\star$ gives $b_u^{\mathrm{fl}}[\tau]\le\max\{b_{\min},BN_u[\tau]/(UN^{\max})\}\le B/U$, where the last step uses $N_u[\tau]\le N^{\max}$ and $Ub_{\min}\le B$.
+Summing over $u$ gives $\sum_{u}b_u^{\mathrm{fl}}[\tau]\le B$.
+
+(c) Let $j^\circ$ attain the minimum in \eqref{eq:bw_floor}.
+Then $b_u[\tau]\ge b_u^{\mathrm{fl}}[\tau]$ implies $b_u[\tau]\ge p^{\min}N_u[\tau]k_{j^\circ}/(E_u^{\mathrm{sp}}[\tau]-E_{u,j^\circ}^{\mathrm{enc,max}}[\tau])$, which rearranges to the condition in \eqref{eq:adm_comp}; hence $j^\circ\in\mathcal C_u^{\mathrm{adm}}[\tau]$.
+
+(a) at $\tau+1$: since $W_u[\tau]\le W_u^{\max}[\tau]$, the realized energy satisfies $E_u[\tau]\le E_u^{\mathrm{tx}}[\tau]+\sum_jc_{u,j}[\tau]E_{u,j}^{\mathrm{enc,max}}[\tau]\le E_u^{\mathrm{sp}}[\tau]$ by \eqref{eq:battery_reserve}.
+By \eqref{eq:battery_dynamics}, $E_u^{\mathrm{rem}}[\tau+1]\ge E_u^{\mathrm{rem}}[\tau]-E_u^{\mathrm{sp}}[\tau]=(T-\tau)e_u^{\min}$, so $E_u^{\mathrm{sp}}[\tau+1]\ge(T-\tau)e_u^{\min}-(T-\tau-1)e_u^{\min}=e_u^{\min}$.
+
+(d) follows because \eqref{eq:battery_reserve} implies \eqref{c3}.
+\end{IEEEproof}
+
+\subsubsection{Policy Heads}
+Each head below is shared by all devices and reads the device embedding $\mathbf v_u[\tau]$.
+For each continuous quantity, the head outputs the mean $m$ and standard deviation $\sigma$ of a Gaussian, from which a latent value is sampled and then mapped into the feasible range.
+The heads are applied in the following order.
+
+\begin{enumerate}
+    \item \emph{Layer prices \eqref{c7}:}
+    For each layer $\ell$, the head outputs $(m_{u,\ell}^{\lambda},\sigma_{u,\ell}^{\lambda})$, samples $\tilde\lambda_u^{(\ell)}[\tau]\sim\mathcal N(m_{u,\ell}^{\lambda},(\sigma_{u,\ell}^{\lambda})^2)$, and sets
+    \begin{align}
+        \lambda_u^{(\ell)}[\tau]={}&\frac{\lambda_\ell^{\max}+\lambda_\ell^{\min}}{2}
+        \nonumber\\
+        &+\frac{\lambda_\ell^{\max}-\lambda_\ell^{\min}}{2}\tanh\!\big(\tilde\lambda_u^{(\ell)}[\tau]\big).
+        \label{eq:act_lambda}
+    \end{align}
+    Since $\lambda_\ell^{\min}<0<\lambda_\ell^{\max}$ by \eqref{eq:price_range}, the price $\lambda_u^{(\ell)}=0$ of the pretrained router corresponds to the latent value
+    \begin{equation}
+        \tilde\lambda_\ell^{0}\triangleq-\operatorname{artanh}\!\bigg(\frac{\lambda_\ell^{\max}+\lambda_\ell^{\min}}{\lambda_\ell^{\max}-\lambda_\ell^{\min}}\bigg).
+        \label{eq:price_init}
+    \end{equation}
+    We initialize the output bias of the mean $m_{u,\ell}^{\lambda}$ to $\tilde\lambda_\ell^{0}$, so that training starts from the routing behavior of the pretrained router.
+
+    \item \emph{Bandwidth \eqref{c4} and server frequency \eqref{c5}:}
+    The head outputs $(m_u^{\mathrm b},\sigma_u^{\mathrm b})$ and $(m_u^{\mathrm f},\sigma_u^{\mathrm f})$ and samples the latent bids $\tilde\beta_u^{\mathrm b}[\tau]\sim\mathcal N(m_u^{\mathrm b},(\sigma_u^{\mathrm b})^2)$ and $\tilde\beta_u^{\mathrm f}[\tau]\sim\mathcal N(m_u^{\mathrm f},(\sigma_u^{\mathrm f})^2)$.
+    A softmax across devices then shares the resources left after the floors:
+    \begin{align}
+        b_u[\tau]&=b_u^{\mathrm{fl}}[\tau]+\bigg(B-\sum_{v\in\mathcal U}b_v^{\mathrm{fl}}[\tau]\bigg)\frac{e^{\tilde\beta_u^{\mathrm b}[\tau]}}{\sum_{v\in\mathcal U}e^{\tilde\beta_v^{\mathrm b}[\tau]}},
+        \label{eq:act_bw}\\
+        f_u^{\mathrm s}[\tau]&=f_{\min}^{\mathrm s}+\big(F-Uf_{\min}^{\mathrm s}\big)\frac{e^{\tilde\beta_u^{\mathrm f}[\tau]}}{\sum_{v\in\mathcal U}e^{\tilde\beta_v^{\mathrm f}[\tau]}}.
+        \label{eq:act_freq}
+    \end{align}
+    By Proposition~\ref{prop:feasible}(b), the leftover bandwidth in \eqref{eq:act_bw} is non-negative, so $b_u[\tau]\ge b_u^{\mathrm{fl}}[\tau]\ge b_{\min}$ and $\sum_ub_u[\tau]=B$; likewise $f_u^{\mathrm s}[\tau]\ge f_{\min}^{\mathrm s}$ and $\sum_uf_u^{\mathrm s}[\tau]=F$.
+
+    \item \emph{Compression expert \eqref{c8}:}
+    Given $b_u[\tau]$, the head outputs logits $\boldsymbol\alpha_u[\tau]\in\mathbb R^{|\mathcal C|}$ and samples the expert index $j_u[\tau]$ from the softmax restricted to $\mathcal C_u^{\mathrm{adm}}[\tau]$, which is non-empty by Proposition~\ref{prop:feasible}(c):
+    \begin{equation}
+        \pi_\theta^{\mathrm c}(j\mid\mathbf O[\tau])=\frac{\mathds 1\{j\in\mathcal C_u^{\mathrm{adm}}[\tau]\}\,e^{\alpha_{u,j}[\tau]}}{\sum_{j'\in\mathcal C_u^{\mathrm{adm}}[\tau]}e^{\alpha_{u,j'}[\tau]}}.
+        \label{eq:act_comp}
+    \end{equation}
+    The selection vector is then $c_{u,j}[\tau]=\mathds 1\{j=j_u[\tau]\}$.
+
+    \item \emph{Transmit power \eqref{c6} and battery \eqref{c3}:}
+    Given $j_u[\tau]$ and $b_u[\tau]$, constraint \eqref{eq:battery_reserve} and \eqref{c6} together allow any power in $[p^{\min},P_u^{\mathrm{adm}}[\tau]]$, where
+    \begin{align}
+        P_u^{\mathrm{adm}}[\tau]=\min\bigg\{&P_u^{\max},
+        \nonumber\\
+        &\frac{b_u[\tau]}{S_u[\tau]}\Big(E_u^{\mathrm{sp}}[\tau]-E_{u,j_u[\tau]}^{\mathrm{enc,max}}[\tau]\Big)\bigg\}.
+        \label{eq:adm_power}
+    \end{align}
+    Because $j_u[\tau]\in\mathcal C_u^{\mathrm{adm}}[\tau]$, we have $P_u^{\mathrm{adm}}[\tau]\ge p^{\min}$.
+    The head reads $[\mathbf v_u[\tau]^{\mathsf T},\mathbf c_u[\tau]^{\mathsf T},b_u[\tau]/B]^{\mathsf T}$, outputs $(m_u^{\mathrm p},\sigma_u^{\mathrm p})$, samples $\tilde p_u[\tau]\sim\mathcal N(m_u^{\mathrm p},(\sigma_u^{\mathrm p})^2)$, and sets
+    \begin{equation}
+        p_u[\tau]=p^{\min}+\big(P_u^{\mathrm{adm}}[\tau]-p^{\min}\big)\operatorname{sig}\!\big(\tilde p_u[\tau]\big),
+        \label{eq:act_power}
+    \end{equation}
+    where $\operatorname{sig}(x)=(1+e^{-x})^{-1}$.
+\end{enumerate}
+
+Every decision produced by \eqref{eq:act_lambda}--\eqref{eq:act_power} therefore satisfies \eqref{c4}--\eqref{c8} by construction and \eqref{eq:battery_reserve}, hence \eqref{c3}, by Proposition~\ref{prop:feasible}, on every sample path.
+
+\subsubsection{Action Probabilities}
+The latent action of device $u$ is $\tilde{\boldsymbol\delta}_u[\tau]=(\tilde{\boldsymbol\lambda}_u[\tau],\tilde\beta_u^{\mathrm b}[\tau],\tilde\beta_u^{\mathrm f}[\tau],j_u[\tau],\tilde p_u[\tau])$, and its log-probability is
+\begin{align}
+    \log\pi_\theta\big(\tilde{\boldsymbol\delta}_u[\tau]\,\big|\,\mathbf O[\tau]\big)
+    ={}&\sum_{\ell=1}^{L}\log\mathcal N\big(\tilde\lambda_u^{(\ell)}[\tau];m_{u,\ell}^{\lambda},(\sigma_{u,\ell}^{\lambda})^2\big)
+    \nonumber\\
+    &+\log\mathcal N\big(\tilde\beta_u^{\mathrm b}[\tau];m_u^{\mathrm b},(\sigma_u^{\mathrm b})^2\big)
+    \nonumber\\
+    &+\log\mathcal N\big(\tilde\beta_u^{\mathrm f}[\tau];m_u^{\mathrm f},(\sigma_u^{\mathrm f})^2\big)
+    \nonumber\\
+    &+\log\pi_\theta^{\mathrm c}\big(j_u[\tau]\,\big|\,\mathbf O[\tau]\big)
+    \nonumber\\
+    &+\log\mathcal N\big(\tilde p_u[\tau];m_u^{\mathrm p},(\sigma_u^{\mathrm p})^2\big).
+    \label{eq:joint_logprob}
+\end{align}
+The last two terms depend on $b_u[\tau]$, and hence on the bids of all devices, through $\mathcal C_u^{\mathrm{adm}}[\tau]$ and the input of the power head.
+By the chain rule, the sum of \eqref{eq:joint_logprob} over $u$ is the log-density of the joint latent action $\tilde{\boldsymbol\delta}[\tau]$.
+We compute probabilities on the latent actions and treat the deterministic mappings \eqref{eq:act_lambda}--\eqref{eq:act_power} as part of the environment, so no Jacobian of the mappings is needed.
+
+\subsection{Primal--Dual Training via PID-Lagrangian MAPPO}
+\label{subsec:training}
+
+Training alternates between policy updates for fixed multipliers and multiplier updates for a fixed policy.
+In outer iteration $k$, the BS collects a batch $\mathcal B^{(k)}$ of $N_{\mathrm{traj}}$ independent $T$-epoch trajectories under the current policy $\pi_{\theta_{\mathrm{old}}}$, each starting from full batteries with fresh requests, source samples, and fading.
+
+\subsubsection{Advantage Estimation}
+For each trajectory, we compute generalized advantage estimates (GAE)~\cite{schulman2016gae} without discounting and with smoothing parameter $\varpi\in(0,1]$, separately for the reward and each cost.
+For the reward,
+\begin{align}
+    \xi^{r}[\tau]&=R[\tau]+V_\phi^{r}(\mathbf O[\tau+1])-V_\phi^{r}(\mathbf O[\tau]),
+    \nonumber\\
+    \hat A^{r}[\tau]&=\sum_{\tau'=\tau}^{T}\varpi^{\tau'-\tau}\,\xi^{r}[\tau'],
+    \label{eq:gae}
+\end{align}
+with $V_\phi^{r}(\mathbf O[T+1])\triangleq0$.
+The advantages $\hat A^{\mathrm{acc},t}[\tau]$ and $\hat A^{\mathrm{lat},u}[\tau]$ are computed in the same way from $\chi_t^{\mathrm{acc}}[\tau]$ and $\chi_u^{\mathrm{lat}}[\tau]$ and their values.
+The regression targets of the critic are the returns $\hat G^{r}[\tau]=\hat A^{r}[\tau]+V_\phi^{r}(\mathbf O[\tau])$, $\hat G^{\mathrm{acc},t}[\tau]$, and $\hat G^{\mathrm{lat},u}[\tau]$, all evaluated with the critic at collection time.
+
+\subsubsection{Policy and Critic Updates}
+For fixed multipliers, the Lagrangian of the CMDP is $\mathbb E_\pi[\sum_\tau R[\tau]]-\sum_t\mu_t\mathbb E_\pi[\sum_\tau\chi_t^{\mathrm{acc}}[\tau]]-\sum_u\nu_u\mathbb E_\pi[\sum_\tau\chi_u^{\mathrm{lat}}[\tau]]$.
+Since GAE is linear in the rewards and values, the advantage of this Lagrangian is the same combination of the separate advantages.
+Following~\cite{stooke2020pid}, we divide it by $1+\sum_t\mu_t^{(k)}+\sum_u\nu_u^{(k)}$, which keeps its scale bounded when the multipliers grow:
+\begin{align}
+    \hat A^{\mathcal L}[\tau]={}&\frac{1}{1+\sum_{t\in\mathcal T}\mu_t^{(k)}+\sum_{u\in\mathcal U}\nu_u^{(k)}}\bigg(\hat A^{r}[\tau]
+    \nonumber\\
+    &-\sum_{t\in\mathcal T}\mu_t^{(k)}\hat A^{\mathrm{acc},t}[\tau]
+    -\sum_{u\in\mathcal U}\nu_u^{(k)}\hat A^{\mathrm{lat},u}[\tau]\bigg).
+    \label{eq:lag_adv}
+\end{align}
+
+As in MAPPO~\cite{yu2022mappo}, each device has its own importance ratio
+\begin{equation}
+    q_{\theta,u}[\tau]\triangleq\frac{\pi_\theta\big(\tilde{\boldsymbol\delta}_u[\tau]\,\big|\,\mathbf O[\tau]\big)}{\pi_{\theta_{\mathrm{old}}}\big(\tilde{\boldsymbol\delta}_u[\tau]\,\big|\,\mathbf O[\tau]\big)},
+\end{equation}
+computed from \eqref{eq:joint_logprob}, which is clipped separately.
+A single ratio for the joint action would be a product of $(L+4)U$ density ratios, which leaves the clipping interval after a small parameter change and stalls the update as $U$ grows.
+The actor parameters $\theta$ are updated for $N_{\mathrm{pass}}$ passes over mini-batches of $\mathcal B^{(k)}$ by maximizing the clipped objective~\cite{schulman2017ppo}
+\begin{align}
+    \mathcal L_{\mathrm{actor}}(\theta)=\hat{\mathbb E}\bigg[&\frac1U\sum_{u\in\mathcal U}\Big(\min\!\Big(q_{\theta,u}[\tau]\hat A^{\mathcal L}[\tau],
+    \nonumber\\
+    &\operatorname{clip}\big(q_{\theta,u}[\tau],1-\varepsilon_{\mathrm{clip}},1+\varepsilon_{\mathrm{clip}}\big)\hat A^{\mathcal L}[\tau]\Big)
+    \nonumber\\
+    &+c_{\mathrm{ent}}\,\mathcal H_{\theta,u}[\tau]\Big)\bigg],
+    \label{eq:ppo_actor}
+\end{align}
+where $\hat{\mathbb E}$ averages over the epochs in the mini-batch, $\varepsilon_{\mathrm{clip}}\in(0,1)$ is the clipping threshold, $c_{\mathrm{ent}}\ge0$ is the entropy coefficient, and $\mathcal H_{\theta,u}[\tau]$ is the entropy of device $u$'s latent action distribution (the Gaussian heads and the masked categorical head).
+At the same time, the critic parameters $\phi$ are updated by minimizing the summed squared errors of all $1+|\mathcal T|+U$ values:
+\begin{align}
+    \mathcal L_{\mathrm{critic}}(\phi)=\hat{\mathbb E}\Big[&\big(V_\phi^{r}(\mathbf O[\tau])-\hat G^{r}[\tau]\big)^2
+    \nonumber\\
+    &+\sum_{t\in\mathcal T}\big(V_\phi^{\mathrm{acc},t}(\mathbf O[\tau])-\hat G^{\mathrm{acc},t}[\tau]\big)^2
+    \nonumber\\
+    &+\sum_{u\in\mathcal U}\big(V_\phi^{\mathrm{lat},u}(\mathbf O[\tau])-\hat G^{\mathrm{lat},u}[\tau]\big)^2\Big].
+    \label{eq:ppo_critic}
+\end{align}
+
+\subsubsection{PID Multiplier Updates}
+Projected dual ascent changes each multiplier in proportion to the accumulated constraint violation, i.e., it acts as an integral controller, and its multipliers tend to oscillate around the constraint boundary.
+We instead use the proportional--integral--derivative (PID) update of~\cite{stooke2020pid}.
+After the policy update of iteration $k$, we compute the per-epoch average costs
+\begin{align}
+    \bar\chi_t^{\mathrm{acc},(k)}&=\frac{1}{N_{\mathrm{traj}}T}\sum_{\mathcal B^{(k)}}\sum_{\tau=1}^{T}\chi_t^{\mathrm{acc}}[\tau],
+    \quad\forall t,
+    \label{eq:emp_viol_acc}\\
+    \bar\chi_u^{\mathrm{lat},(k)}&=\frac{1}{N_{\mathrm{traj}}T}\sum_{\mathcal B^{(k)}}\sum_{\tau=1}^{T}\chi_u^{\mathrm{lat}}[\tau],
+    \quad\forall u,
+    \label{eq:emp_viol_lat}
+\end{align}
+where $\sum_{\mathcal B^{(k)}}$ sums over the trajectories in the batch.
+These are sample estimates of the constraint functions $\mathbb E_\pi[\sum_\tau\chi[\tau]]$ divided by $T$; the positive factor $1/T$ only rescales the controller gains.
+With non-negative gains $(\eta_{\mathrm P},\eta_{\mathrm I},\eta_{\mathrm D})$, the integral state $I_t^{\mathrm{acc},(k)}$, the derivative term $\Delta_t^{\mathrm{acc},(k)}$, and the multiplier are updated as
+\begin{align}
+    I_t^{\mathrm{acc},(k)}&=\big[I_t^{\mathrm{acc},(k-1)}+\bar\chi_t^{\mathrm{acc},(k)}\big]_+,
+    \nonumber\\
+    \Delta_t^{\mathrm{acc},(k)}&=\big[\bar\chi_t^{\mathrm{acc},(k)}-\bar\chi_t^{\mathrm{acc},(k-1)}\big]_+,
+    \nonumber\\
+    \mu_t^{(k+1)}&=\big[\eta_{\mathrm P}\bar\chi_t^{\mathrm{acc},(k)}+\eta_{\mathrm I}I_t^{\mathrm{acc},(k)}+\eta_{\mathrm D}\Delta_t^{\mathrm{acc},(k)}\big]_+,
+    \label{eq:pid_mu}
+\end{align}
+where $[x]_+\triangleq\max(0,x)$, and identically for $\nu_u^{(k+1)}$ with $I_u^{\mathrm{lat},(k)}$, $\Delta_u^{\mathrm{lat},(k)}$, and $\bar\chi_u^{\mathrm{lat},(k)}$.
+With $\eta_{\mathrm P}=\eta_{\mathrm D}=0$, \eqref{eq:pid_mu} reduces to projected dual ascent with step size $\eta_{\mathrm I}$.
+The proportional term reacts to the current violation and the derivative term to its increase, which in practice reduces overshoot and oscillation of the multipliers~\cite{stooke2020pid}; we do not claim a convergence guarantee.
+The complete procedure is summarized in Algorithm~\ref{alg:mappo_lag}.
+
+\begin{algorithm}[t]
+\caption{PID-Lagrangian MAPPO for MoE-Based Semantic Communication}
+\label{alg:mappo_lag}
+\begin{algorithmic}[1]
+\STATE Initialize the actor $\theta$ (price-head bias by \eqref{eq:price_init}), the critic $\phi$, $\mu_t^{(1)}=\nu_u^{(1)}=0$, and $I_t^{\mathrm{acc},(0)}=\bar\chi_t^{\mathrm{acc},(0)}=I_u^{\mathrm{lat},(0)}=\bar\chi_u^{\mathrm{lat},(0)}=0$ for all $t\in\mathcal T$, $u\in\mathcal U$.
+\FOR{$k=1,\ldots,N_{\mathrm{iter}}$}
+    \STATE Set $\theta_{\mathrm{old}}\leftarrow\theta$ and $\mathcal B^{(k)}\leftarrow\varnothing$.
+    \FOR{each of $N_{\mathrm{traj}}$ trajectories (in parallel)}
+        \STATE Set $E_u^{\mathrm{rem}}[1]=E_u^{\mathrm{bat}}$ for all $u\in\mathcal U$.
+        \FOR{$\tau=1,\ldots,T$}
+            \STATE Draw the requests, source samples, and fading; compute $E_u^{\mathrm{sp}}[\tau]$ and $b_u^{\mathrm{fl}}[\tau]$ by \eqref{eq:spendable} and \eqref{eq:bw_floor}, and form $\mathbf O[\tau]$ by \eqref{eq:local_obs}.
+            \STATE Sample $\tilde{\boldsymbol\delta}[\tau]\sim\pi_{\theta_{\mathrm{old}}}(\cdot\mid\mathbf O[\tau])$ and map it to $\boldsymbol\delta[\tau]$ by \eqref{eq:act_lambda}--\eqref{eq:act_power}.
+            \STATE Run the MoE encoder under \eqref{eq:dual_price_routing}, the channel \eqref{eq:wireless_trans}, and the decoder to obtain $E_u[\tau]$, $D_u[\tau]$, and $s_{t_u[\tau]}(\hat y_u[\tau],y_u[\tau])$.
+            \STATE Compute $R[\tau]$, $\chi_t^{\mathrm{acc}}[\tau]$, and $\chi_u^{\mathrm{lat}}[\tau]$ by \eqref{eq:rl_reward}--\eqref{eq:cost_lat}, update $E_u^{\mathrm{rem}}[\tau+1]$ by \eqref{eq:battery_dynamics}, and store the transition in $\mathcal B^{(k)}$.
+        \ENDFOR
+    \ENDFOR
+    \STATE Compute $\hat A^{r}$, $\hat A^{\mathrm{acc},t}$, $\hat A^{\mathrm{lat},u}$ and the returns by \eqref{eq:gae}, and $\hat A^{\mathcal L}$ by \eqref{eq:lag_adv}.
+    \FOR{pass $=1,\ldots,N_{\mathrm{pass}}$}
+        \STATE Update $\theta$ by ascending \eqref{eq:ppo_actor} and $\phi$ by descending \eqref{eq:ppo_critic} on mini-batches of $\mathcal B^{(k)}$.
+    \ENDFOR
+    \STATE Compute $\bar\chi_t^{\mathrm{acc},(k)}$ and $\bar\chi_u^{\mathrm{lat},(k)}$ by \eqref{eq:emp_viol_acc}--\eqref{eq:emp_viol_lat}, and update $\mu_t^{(k+1)}$ and $\nu_u^{(k+1)}$ by \eqref{eq:pid_mu}.
+\ENDFOR
+\RETURN The actor $\pi_\theta$ and the multipliers $(\boldsymbol\mu^\star,\boldsymbol\nu^\star)=(\boldsymbol\mu^{(N_{\mathrm{iter}}+1)},\boldsymbol\nu^{(N_{\mathrm{iter}}+1)})$.
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Online Deployment and Complexity}
+\label{subsec:complexity}
+
+After training, the critic is discarded and the multipliers are frozen at $(\boldsymbol\mu^\star,\boldsymbol\nu^\star)$.
+At the start of each epoch $\tau$, the BS computes $E_u^{\mathrm{sp}}[\tau]$ and $b_u^{\mathrm{fl}}[\tau]$, forms $\mathbf O[\tau]$ from $\mathcal I[\tau]$, runs one forward pass of the actor, samples $\tilde{\boldsymbol\delta}[\tau]$, and maps it to $\boldsymbol\delta[\tau]$.
+It then sends $(\boldsymbol\lambda_u[\tau],\mathbf c_u[\tau],b_u[\tau],p_u[\tau])$ to each device $u$ and assigns the server frequency $f_u^{\mathrm s}[\tau]$ internally.
+No labels or task scores are needed at this stage.
+
+The BS samples from the trained policy rather than using its mean action, for two reasons.
+First, the deployed policy is then exactly the policy whose constraint values were estimated during training.
+Second, an optimal CMDP policy may need to be randomized~\cite{altman1999cmdp}.
+A deterministic variant that uses the Gaussian means and the most likely admissible expert is a different policy, so its satisfaction of \eqref{c1}--\eqref{c2} must be verified separately.
+% TODO (Duc): if Section IV reports the deterministic variant, add its
+% measured quality and deadline satisfaction next to the stochastic policy.
+Both variants satisfy \eqref{c3}--\eqref{c8} on every sample path, since they use the same mapping.
+
+The encoder of the actor costs $\mathcal O\big(N_{\mathrm{attn}}(U^2d_v+Ud_v^2)\big)$ operations per epoch, the heads cost $\mathcal O\big(U(L+|\mathcal C|)d_v\big)$, and the floors \eqref{eq:bw_floor} and admissible sets \eqref{eq:adm_comp} cost $\mathcal O(U|\mathcal C|)$.
+The cost is thus quadratic in $U$ through self-attention, with a small hidden width $d_v$.
+The parameters of the actor do not depend on $U$.
+
+
+% ---------------------------------------------------------------------
+% PART C -- BibTeX entries for references.bib (please double-check the
+% details against the publisher pages before submission)
+% ---------------------------------------------------------------------
+% @book{altman1999cmdp,
+%   author    = {Eitan Altman},
+%   title     = {Constrained {M}arkov Decision Processes},
+%   publisher = {Chapman \& Hall/CRC},
+%   year      = {1999}
+% }
+% @inproceedings{stooke2020pid,
+%   author    = {Adam Stooke and Joshua Achiam and Pieter Abbeel},
+%   title     = {Responsive Safety in Reinforcement Learning by {PID} {L}agrangian Methods},
+%   booktitle = {Proc. Int. Conf. Mach. Learn. (ICML)},
+%   series    = {PMLR},
+%   volume    = {119},
+%   year      = {2020}
+% }
+% @inproceedings{yu2022mappo,
+%   author    = {Chao Yu and Akash Velu and Eugene Vinitsky and Jiaxuan Gao and Yu Wang and Alexandre Bayen and Yi Wu},
+%   title     = {The Surprising Effectiveness of {PPO} in Cooperative Multi-Agent Games},
+%   booktitle = {Proc. Adv. Neural Inf. Process. Syst. (NeurIPS) Datasets and Benchmarks Track},
+%   year      = {2022}
+% }
+% @article{schulman2017ppo,
+%   author  = {John Schulman and Filip Wolski and Prafulla Dhariwal and Alec Radford and Oleg Klimov},
+%   title   = {Proximal Policy Optimization Algorithms},
+%   journal = {arXiv preprint arXiv:1707.06347},
+%   year    = {2017}
+% }
+% @inproceedings{schulman2016gae,
+%   author    = {John Schulman and Philipp Moritz and Sergey Levine and Michael Jordan and Pieter Abbeel},
+%   title     = {High-Dimensional Continuous Control Using Generalized Advantage Estimation},
+%   booktitle = {Proc. Int. Conf. Learn. Represent. (ICLR)},
+%   year      = {2016}
+% }
+% @inproceedings{lee2019set,
+%   author    = {Juho Lee and Yoonho Lee and Jungtaek Kim and Adam Kosiorek and Seungjin Choi and Yee Whye Teh},
+%   title     = {Set Transformer: A Framework for Attention-based Permutation-Invariant Neural Networks},
+%   booktitle = {Proc. Int. Conf. Mach. Learn. (ICML)},
+%   series    = {PMLR},
+%   volume    = {97},
+%   year      = {2019}
+% }

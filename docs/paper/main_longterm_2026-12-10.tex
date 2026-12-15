@@ -1,0 +1,767 @@
+\documentclass[lettersize,journal]{IEEEtran}
+% \usepackage[papersize={8.5in, 11in}, left=1.6cm, right=1.6cm, top=0.75in, bottom=1.02in]{geometry}
+
+\usepackage{graphicx} 
+\usepackage{amssymb,amsfonts,amsmath}
+
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage[numbers, sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+\usepackage{makecell}
+
+\usepackage[flushleft]{threeparttable}
+
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{cleveref}
+\crefname{equation}{}{}
+
+\usepackage{subcaption}
+\usepackage{multirow}
+
+\usepackage{enumitem}
+\usepackage{tikz}
+\usepackage{circledsteps}
+\newcommand{\circled}[1]{\tikz[baseline=(char.base)]{\node[shape=circle,draw,inner sep=1.0pt](char){#1}}}
+\usepackage{comment}
+\usepackage{optidef}
+
+\usepackage{stfloats, flushend}
+
+\setlength{\parskip}{0.5ex} % default is around 1ex
+% \setlength{\parindent}{1em} % optional: adjust indent if needed
+
+\usepackage{algorithm}
+\usepackage{algorithmic}
+% \usepackage{algpseudocode}
+% \algrenewcommand\algorithmicrequire{\textbf{Input:}}
+% \algrenewcommand\algorithmicensure{\textbf{Output:}}
+
+\usepackage{xcolor}
+\usepackage{soul}
+\newcommand{\mathcolorbox}[2]{\colorbox{#1}{$\displaystyle #2$}}
+
+\input{defs.tex}
+
+\begin{document}
+
+\title{
+    Resource Optimization for Energy-Efficient MoE-based Semantic Communications
+}
+
+\author{\IEEEauthorblockN{
+Duc~N.~M.~Hoang,~\IEEEmembership{Member,~IEEE},
+Long~Bao~Le,~\IEEEmembership{Fellow,~IEEE}}, and Zakaria~Abou~El~Houda,~\IEEEmembership{Member,~IEEE}
+\vspace{-8mm}
+% \thanks{Manuscript received 22 August, 2025, revised 14 December, 2025, accepted 3 January, 2026. The editor handling this paper was Dr. Z. Chang.}
+\thanks{D.~N.~M.~Hoang and L.~B.~Le are with INRS--EMT, University of Qu\'{e}bec, Montr\'{e}al, QC, Canada. (email: duc.hoang@inrs.ca; long.le@inrs.ca).}
+\thanks{Z.~Abou~El~Houda is with INRS--EMT, UMR INRS--UQO, Gatineau, QC, Canada. (e-mail: zakaria.abouelhouda@inrs.ca).}
+}
+
+%\markboth{Journal of \LaTeX\ Class Files,~Vol.~14, No.~8, August~2021}%
+%{Shell \MakeLowercase{\textit{et al.}}: A Sample Article Using IEEEtran.cls for IEEE Journals}
+
+% \IEEEpubid{0000--0000/00\$00.00~\copyright~2021 IEEE}
+% Remember, if you use this you must call \IEEEpubidadjcol in the second
+% column for its text to clear the IEEEpubid mark.
+
+\maketitle
+
+
+\begin{abstract}
+
+\end{abstract}
+
+\begin{IEEEkeywords}
+Semantic communication, Transformer, mixture of experts, model scaling.
+\end{IEEEkeywords}
+
+\section{Introduction}
+\label{sec:intro}
+
+% novelty vs literature
+% - one user -> many users
+% - semcom model design -> semcom deployment optimization
+% - current pretrained router does not account for actual deployment: competing resources,...
+
+%to-do: suppose after pretraining, classification results must satisfy a performance
+% - averaged energy as optimization function?
+% - right now task performance is averaged. should the whole problem be averaged also?
+% - task performance degradation after optimization, how should we reflect this? 
+% - scalable RL for like 10 users instead of 2-3? 
+% - fix BS frequency for more clean MA-PPO framework  
+% - advanced RL training needed for scalable system 
+
+\section{System Model and Problem Formulation}
+
+We consider a multi-modal, multi-task semantic communication system consisting of $U$ battery-powered mobile sensing devices and a ground base station (BS) equipped with an edge server.
+The system operates over a finite horizon of $T$ inference epochs indexed by $\tau\in\{1,\ldots,T\}$.
+In every epoch, each device $u\in\mathcal U\triangleq\{1,\ldots,U\}$ collects its source data and submits one request for a task $t_u[\tau]\in\mathcal T$, such as text classification, image classification, or visual question answering (VQA).
+Depending on the requested task, the input may comprise text, images, or paired image--text data with varying sequence lengths.
+Each device employs a semantic encoder to extract task-relevant features from its input and maps these features into channel symbols for transmission over orthogonal uplink channels.
+At the BS, the received signals are processed by a channel decoder and a semantic decoder to recover representations for task execution.
+The edge server then produces the requested task output and delivers the results back to the devices.
+An epoch indexes one batch of $U$ requests.
+The next epoch begins once every device in the current batch has received its result, so the elapsed time between successive batches can vary.
+
+% At the beginning of each epoch $\tau$, the BS receives the batch of $U$ task requests and forms the causal epoch observation $\mathcal O[\tau] \triangleq \{t_u[\tau], N_u[\tau], g_u[\tau]|h_u[\tau]|^2, D_u^{\max}[\tau], E_u^{\mathrm{rem}}[\tau]\}_{u \in \mathcal U}$, containing each device's task type, number of input tokens, channel power gain, target latency, and remaining battery energy.
+% Based on $\mathcal O[\tau]$ (and past observations), the BS sets the computation pricing of each device's semantic encoder, selects its compression expert, and allocates the uplink bandwidth, transmit power, and server computing resources.
+
+At the start of epoch $\tau$, the BS observes, for each device, the task $t_u[\tau]$, the total number of input tokens, the latency requirement, the remaining battery energy, and the channel power gain for each device.
+Using these observations, the BS sets each device's layer prices, selects its compression expert, and allocates uplink bandwidth, transmit power, and server processing capacity.
+It communicates the decisions before encoding starts and holds them fixed for the batch.
+% Energy spent on a request reduces the budget available for later requests.
+% The quality and deadline requirements are evaluated over all $T$ batches.
+To keep notation uncluttered, we omit the epoch index $\tau$ in the single-epoch models of Sections~\ref{subsec:enc}--\ref{subsec:delay_energy} and restore it explicitly in Sections~\ref{subsec:battery}--\ref{subsec:opt}.
+
+\subsection{Semantic Encoding at Devices}
+\label{subsec:enc}
+
+\subsubsection{MoE Transformer Encoder}
+To handle the modalities required by task $t_u$, device $u$ first employs modality-specific embedding modules that convert each source input into a sequence of $d$-dimensional tokens.
+To distinguish the source modality and the requested task, we add dedicated modality and task embeddings to each token sequence.
+The resulting sequences are then concatenated along the token dimension to form the unified input matrix $\mathbf X_u^{(0)} \in \mathbb R^{N_u \times d}$, where $N_u$ denotes the total number of valid tokens across all present input modalities.
+Next, we feed the fused sequence $\mathbf X_u^{(0)}$ into a unified pretrained semantic encoder that is shared across modalities and tasks.
+The encoder consists of $L$ Transformer encoder layers, where the self-attention mechanism facilitates information exchange both within and across modalities.
+After self-attention, each layer $\ell$ incorporates a set of heterogeneous feed-forward network (FFN) experts $\mathcal E_\ell = \{1,\ldots,|\mathcal E_\ell|\}$.
+Specifically, each expert $E_{\ell,e}$ maps inputs of dimension $d$ to an intermediate hidden dimension $h_{\ell,e}$ and back to $d$.
+By varying $h_{\ell,e}$ across experts, we provide diverse computational capacities while preserving the uniform token dimension $d$.
+Without loss of generality, the experts are indexed in increasing order of size, i.e., $h_{\ell,1} < h_{\ell,2} < \cdots < h_{\ell,|\mathcal E_\ell|}$.
+
+To model the token-level expert assignment, we introduce a binary indicator $z_{u,i,e}^{(\ell)} \in \{0,1\}$ that equals $1$ if token $i$ of device $u$ is routed to expert $e$ at layer $\ell$, and $0$ otherwise.
+Under top-$K$ routing ($1 \le K < \min_\ell | \mathcal E_\ell| $), each token is processed by $K$ FFN experts per layer:
+\begin{equation}
+    \sum_{e \in \mathcal E_\ell} z_{u,i,e}^{(\ell)} = K,
+    \quad
+    \forall u,\ell,\ i \in \{1,\ldots,N_u\}.
+    \label{eq:token_assignment}
+\end{equation}
+Adopting a pre-normalization structure, the forward pass of layer $\ell$ first applies self-attention to the input sequence, then updates each token via a weighted combination of its $K$ selected FFN experts, and finally reassembles the updated tokens into the layer output:
+\begin{align}
+    \mathbf A_u^{(\ell)}
+    &=
+    \mathbf X_u^{(\ell-1)}
+    + \operatorname{MHA}_{\ell}\!\left(\operatorname{LN}(\mathbf X_u^{(\ell-1)})\right),
+    \label{eq:mha}
+    \\
+    \mathbf x_{u,i}^{(\ell)}
+    &=
+    \mathbf a_{u,i}^{(\ell)}
+    + \sum_{e \in \mathcal E_\ell}
+    \tilde\omega_{u,i,e}^{(\ell)}
+    E_{\ell,e}\!\left(\operatorname{LN}(\mathbf a_{u,i}^{(\ell)})\right),
+    \label{eq:ffn}
+    \\
+    \mathbf X_u^{(\ell)}
+    &=
+    \left[
+    (\mathbf x_{u,1}^{(\ell)})^{\mathsf T};
+    \ldots;
+    (\mathbf x_{u,N_u}^{(\ell)})^{\mathsf T}
+    \right].
+\end{align}
+Here, $\operatorname{MHA}_{\ell}(\cdot)$ and $\operatorname{LN}(\cdot)$ denote multi-head self-attention and layer normalization, respectively.
+The column vectors $\mathbf a_{u,i}^{(\ell)}, \mathbf x_{u,i}^{(\ell)} \in \mathbb R^{d}$ represent token $i$ before and after the FFN update, where $(\mathbf a_{u,i}^{(\ell)})^{\mathsf T}$ is the $i$-th row of $\mathbf A_u^{(\ell)}$, and $[\cdot]$ denotes vertical row-stacking that forms $\mathbf X_u^{(\ell)}$ as the input to layer $\ell+1$.
+In \eqref{eq:ffn}, $\tilde\omega_{u,i,e}^{(\ell)}$ denotes the re-normalized gating weight over the $K$ active experts,
+\begin{equation}
+    \tilde\omega_{u,i,e}^{(\ell)} \triangleq
+    \frac{z_{u,i,e}^{(\ell)}\,\omega_{u,i,e}^{(\ell)}}{\sum_{e' \in \mathcal E_\ell} z_{u,i,e'}^{(\ell)}\,\omega_{u,i,e'}^{(\ell)}},
+    \label{eq:renorm_gate}
+\end{equation}
+where $\omega_{u,i,e}^{(\ell)} \in (0,1)$ is the softmax gating probability assigned by the pretrained router at layer $\ell$ for token $i$ and expert $e$ (note that for $K = 1$, \eqref{eq:renorm_gate} reduces directly to $\tilde\omega_{u,i,e}^{(\ell)} = z_{u,i,e}^{(\ell)}$).
+For compact notation, we define the assignment matrix at layer $\ell$ as
+\begin{equation}
+    \mathbf Z_u^{(\ell)}
+    \triangleq
+    \left[ z_{u,i,e}^{(\ell)} \right]_{
+    i=1,\ldots,N_u;\, e \in \mathcal E_\ell}
+    \in \{0,1\}^{N_u \times |\mathcal E_\ell|},
+\end{equation}
+where rows correspond to tokens and columns to experts, and each row contains exactly $K$ non-zero entries under \eqref{eq:token_assignment}.
+The final output $\mathbf X_u^{(L)}$ provides the semantic representations for subsequent channel encoding and transmission.
+
+\subsubsection{FFN Expert Routing}
+The assignment $\mathbf Z_u^{(\ell)}$ cannot be chosen directly by the BS in advance for three reasons.
+First, by \eqref{eq:mha}--\eqref{eq:ffn}, the input of layer $\ell$ depends on the assignments of all previous layers, so $\mathbf Z_u^{(\ell)}$ can only be determined once $\mathbf A_u^{(\ell)}$ is available on the device.
+Second, the BS does not observe the source content $\mathbf X_u^{(0)}$, and thus cannot identify which tokens are semantically difficult and warrant larger experts.
+Third, the combinatorial space of token-level top-$K$ assignments, $\prod_{\ell=1}^{L} \binom{|\mathcal E_\ell|}{K}^{N_u}$, is prohibitive.
+The on-device pretrained router, in contrast, observes every token representation $\mathbf a_{u,i}^{(\ell)}$ at run time and outputs the gating probabilities $\omega_{u,i,e}^{(\ell)}$ reflecting token $i$'s preference for expert $e \in \mathcal E_\ell$.
+
+To bridge global resource optimization with causal local routing, we adopt a \emph{cost-penalized top-$K$ routing} mechanism.
+First, to keep the compute price dimensionless and invariant to absolute layer widths, we define the normalized size of expert $e$ at layer $\ell$ as
+\begin{equation}
+    \tilde h_{\ell,e} \triangleq \frac{h_{\ell,e}}{h_{\ell,|\mathcal E_\ell|}} \in (0, 1],
+    \label{eq:norm_expert_size}
+\end{equation}
+which places expert sizes on the same unit scale as the gating probabilities $\omega_{u,i,e}^{(\ell)}$.
+The BS assigns each device $u$ a compute-price vector $\boldsymbol\lambda_u=[\lambda_u^{(1)},\ldots,\lambda_u^{(L)}]^{\mathsf T}$, where $\lambda_u^{(\ell)}$ is the price per unit normalized expert size at layer $\ell$.
+At run time, after computing $\mathbf A_u^{(\ell)}$ at layer $\ell$, device $u$ routes each token $i\in\{1,\ldots,N_u\}$ to the $K$ experts with the highest cost-penalized scores:
+\begin{align}
+    \mathcal S_{u,i}^{(\ell)*}&=\operatorname{Top-K}_{e\in\mathcal E_\ell}\left(\omega_{u,i,e}^{(\ell)}-\lambda_u^{(\ell)}\tilde h_{\ell,e}\right),
+    \nonumber\\
+    z_{u,i,e}^{(\ell)}&=\mathds 1\!\left\{e\in\mathcal S_{u,i}^{(\ell)*}\right\},
+    \label{eq:dual_price_routing}
+\end{align}
+where $\operatorname{Top-K}_{e\in\mathcal E_\ell}(\cdot)$ returns the index set of the $K$ largest entries, with ties broken in favor of smaller experts.
+Intuitively, $\lambda_u^{(\ell)}=0$ recovers the unmodified pretrained top-$K$ router; $\lambda_u^{(\ell)}>0$ penalizes wider experts so that a token selects a larger expert only when its affinity gain justifies the marginal compute cost; and $\lambda_u^{(\ell)}<0$ favors larger experts when stricter semantic fidelity is required.
+
+The price affects the routing only within a finite range.
+Since $\omega_{u,i,e}^{(\ell)}\in(0,1)$, the gating probabilities of any two experts differ by less than one.
+Hence, if $\lambda_u^{(\ell)}(\tilde h_{\ell,K+1}-\tilde h_{\ell,K})\ge1$, each of the $K$ smallest experts outscores every larger expert in \eqref{eq:dual_price_routing} for any gating probabilities, and all tokens select the $K$ smallest experts.
+Symmetrically, if $-\lambda_u^{(\ell)}(\tilde h_{\ell,|\mathcal E_\ell|-K+1}-\tilde h_{\ell,|\mathcal E_\ell|-K})\ge1$, all tokens select the $K$ largest experts.
+Beyond these values the routing no longer changes, so we restrict $\lambda_u^{(\ell)}\in[\lambda_\ell^{\min},\lambda_\ell^{\max}]$ with
+\begin{align}
+    \lambda_\ell^{\min}&\triangleq-\frac{1}{\tilde h_{\ell,|\mathcal E_\ell|-K+1}-\tilde h_{\ell,|\mathcal E_\ell|-K}},
+    \nonumber\\
+    \lambda_\ell^{\max}&\triangleq\frac{1}{\tilde h_{\ell,K+1}-\tilde h_{\ell,K}}.
+    \label{eq:price_range}
+\end{align}
+For example, with normalized sizes $(\tfrac14,\tfrac12,1)$, the range is $[-2,4]$ for $K=1$ and $[-4,2]$ for $K=2$.
+Within this range, for a given layer input $\mathbf A_u^{(\ell)}$, the total normalized size $\sum_{e\in\mathcal S_{u,i}^{(\ell)*}}\tilde h_{\ell,e}$ selected by each token is non-increasing in $\lambda_u^{(\ell)}$, since raising the price can only let a smaller expert overtake a larger one in the ranking; raising $\lambda_u^{(\ell)}$ therefore never increases the FFN computation at layer $\ell$.
+Because the realized assignments $\mathbf Z_u^{(\ell)}$ depend on the unseen input $\mathbf X_u^{(0)}$ through \eqref{eq:dual_price_routing}, the resulting encoding workload, delay, and energy are random variables at decision time.
+
+\subsection{Channel Coding and Transmission}
+
+\subsubsection{Compression at Channel Coding}
+After semantic encoding, the channel encoder at device $u$ selects one compression expert $C_j$ from an expert set $\mathcal C$.
+Let $\mathbf c_u = [c_{u,j}]_{j \in \mathcal C}$ denote the selection vector with $c_{u,j} \in \{0,1\}$, where $c_{u,j}=1$ if expert $C_j$ is selected by device $u$ and $0$ otherwise, satisfying
+\begin{equation}
+    \sum_{j \in \mathcal C} c_{u,j} = 1, \quad \forall u.
+    \label{eq:compression_assignment}
+\end{equation}
+Unlike the FFN experts, the compression expert is a single choice per device request rather than per token, and it is selected directly by the BS.
+The selected index is known to both device $u$ and the BS through the resource allocation decision, so the BS applies the matched decompression expert $D_j$.
+Each expert $C_j$ maps every $d$-dimensional token of $\mathbf X_u^{(L)}$ to $k_j$ complex symbols (i.e., $2k_j$ real values), so that $\mathbf X_u^{(L)}$ is mapped to $n_{u,j} = N_u k_j$ complex symbols, corresponding to $k_j / d$ complex channel symbols per feature dimension.
+After power normalization, the resulting sequence $\mathbf s_u \in \mathbb C^{n_{u,j}}$ satisfies $\|\mathbf s_u\|_2^2 / n_{u,j} = 1$.
+The transmitted sequence length of device $u$ is
+\begin{equation}
+    S_u = \sum_{j \in \mathcal C} c_{u,j}\, n_{u,j} = N_u \sum_{j \in \mathcal C} c_{u,j}\, k_j.
+\end{equation}
+
+\subsubsection{Bandwidth and Power}
+For transmission to the edge server, the devices employ orthogonal frequency-division multiple access (under a standard continuous bandwidth relaxation), and the allocated bandwidths $b_u$ satisfy
+\begin{equation}
+    \sum_{u \in \mathcal U} b_u \le B, \qquad b_u \ge b_{\min}, \quad \forall u,
+\end{equation}
+where $B$ denotes the total system bandwidth and $b_{\min} > 0$ (with $U b_{\min} \le B$) is a small minimum sub-band floor ensuring well-defined SNRs and finite transmission delays.
+The transmit power $p_u$ is subject to
+\begin{equation}
+    p^{\min} \le p_u \le P_u^{\max}, \quad \forall u,
+\end{equation}
+where $p^{\min} > 0$ is a small positive transmit-power floor.
+
+\subsubsection{Wireless Transmission}
+
+Each uplink experiences reciprocal, frequency-flat Rayleigh block fading.
+Let $g_u$ denote the large-scale channel power gain and $h_u \sim \mathcal{CN}(0,1)$ the small-scale fading coefficient.
+The coefficient remains constant over the batch and varies independently across epochs. 
+We assume that the BS knows $g_u |h_u|^2$ when making the allocation decision (e.g., from uplink pilots sent with the request) and estimates $\sqrt{g_u}\,h_u$ for coherent equalization.
+For the selected compression expert $C_j$, the received signal is
+\begin{equation}
+    \mathbf y_u = \sqrt{p_u}\,\mathbf H_u \mathbf s_u + \mathbf n_u,
+    \label{eq:wireless_trans}
+\end{equation}
+where $\mathbf n_u \sim \mathcal{CN}(\mathbf 0, N_0 b_u \mathbf I_{n_{u,j}})$ is circularly symmetric complex Gaussian noise, $N_0$ is the noise power spectral density, and $\mathbf H_u = \sqrt{g_u}\,h_u \mathbf I_{n_{u,j}}$.
+Since $\mathbf s_u$ has unit average symbol power, the received SNR is
+\begin{equation}
+    \gamma_u = \frac{p_u g_u |h_u|^2}{N_0 b_u}.
+    \label{eq:snr}
+\end{equation}
+At the receiver, the BS applies linear zero-forcing equalization, $\tilde{\mathbf s}_u = (\sqrt{p_u g_u}\,h_u)^{-1}\mathbf y_u = \mathbf s_u + \tilde{\mathbf n}_u$, where the effective post-equalization noise $\tilde{\mathbf n}_u \sim \mathcal{CN}(\mathbf 0, \gamma_u^{-1}\mathbf I_{n_{u,j}})$ is statistically characterized solely by $\gamma_u$.
+The equalized symbols $\tilde{\mathbf s}_u$ are subsequently passed to the matched decompression expert $D_j$.
+The recovered features $\hat{\mathbf X}_u^{(L)} = D_j(\tilde{\mathbf s}_u) \in \mathbb R^{N_u \times d}$ are fed to the semantic decoder and task head to produce the task output $\hat{y}_u$.
+
+Under ideal Nyquist signaling, a sub-band of bandwidth $b_u$ carries $b_u$ complex symbols per second.
+The uplink transmission delay and radiated energy are
+\begin{equation}
+    D_u^{\mathrm{tx}} = \frac{S_u}{b_u}, \qquad E_u^{\mathrm{tx}} = p_u D_u^{\mathrm{tx}} = \frac{p_u S_u}{b_u}.
+    \label{eq:tx_cost}
+\end{equation}
+% Equations~\eqref{eq:snr} and \eqref{eq:tx_cost} give $E_u^{\mathrm{tx}}=N_0 S_u\gamma_u/G_u$.
+% At a fixed SNR and symbol count, increasing bandwidth shortens airtime and increases the required instantaneous power proportionally.
+
+\subsection{Computation Cost at Devices}
+We quantify the encoding workload in multiply--accumulate operations (MACs), counting the dominant linear projections and neglecting bias additions and elementwise activations.
+\begin{itemize}
+    \item \emph{FFN experts.}
+    Processing one token through expert $e$ of layer $\ell$, which comprises two linear layers of dimensions $d \times h_{\ell,e}$ and $h_{\ell,e} \times d$, requires $2d h_{\ell,e}$ MACs.
+    \item \emph{Self-attention.}
+    The query, key, value, and output projections require $4 N_u d^2$ MACs per layer, and the attention scores and their weighted sum require $2 N_u^2 d$ MACs per layer.
+    \item \emph{Router.}
+    Computing the router scores requires $N_u d |\mathcal E_\ell|$ MACs per layer.
+    \item \emph{Compression.}
+    For a compression expert $C_j$ composed of linear layers indexed by $\mathcal{R}_j$, where layer $r \in \mathcal{R}_j$ maps $d_{j,r}^{\mathrm{in}}$ inputs to $d_{j,r}^{\mathrm{out}}$ outputs across $m_{u,j,r}$ input vectors (e.g., $m_{u,j,r} = N_u$ for a token-wise projection), the required number of MACs is
+    \begin{equation}
+        w_{u,j}^{\mathrm{comp}} = \sum_{r \in \mathcal{R}_j} m_{u,j,r}\, d_{j,r}^{\mathrm{in}}\, d_{j,r}^{\mathrm{out}}.
+    \end{equation}
+\end{itemize}
+With the modality embedding workload $W_u^{\mathrm{emb}}$, the realized encoding workload of device $u$ is
+\begin{align}
+    W_u ={}& W_u^{\mathrm{emb}}
+    + \sum_{\ell=1}^{L}\left(4 N_u d^2 + 2 N_u^2 d + N_u d |\mathcal E_\ell|\right)
+    \nonumber\\
+    &+ \sum_{\ell=1}^{L}\sum_{i=1}^{N_u}\sum_{e \in \mathcal E_\ell} 2 d h_{\ell,e}\, z^{(\ell)}_{u,i,e}
+    + \sum_{j \in \mathcal C} c_{u,j}\, w^{\mathrm{comp}}_{u,j}.
+    \label{eq:workload}
+\end{align}
+Here, the first two terms depend only on the request metadata, the compression term is set deterministically by $\mathbf c_u$, and the FFN term is a random variable induced by the unseen input $\mathbf X_u^{(0)}$ under the routing rule \eqref{eq:dual_price_routing}.
+For a given request and compression-expert selection $\mathbf c_u$, the realized workload $W_u$ is upper bounded by
+\begin{align}
+    W_u^{\max} ={}& W_u^{\mathrm{emb}}
+    + \sum_{\ell=1}^{L}\left(4 N_u d^2 + 2 N_u^2 d + N_u d |\mathcal E_\ell|\right)
+    \nonumber\\
+    &+ \sum_{\ell=1}^{L} 2 d N_u \sum_{e=|\mathcal E_\ell|-K+1}^{|\mathcal E_\ell|} h_{\ell,e}
+    + \sum_{j \in \mathcal C} c_{u,j}\, w^{\mathrm{comp}}_{u,j},
+    \label{eq:workload_upper}
+\end{align}
+which corresponds to the worst-case realization in which every token is routed to the $K$ largest experts at each layer.
+
+Device $u$ operates its accelerator at a fixed clock frequency $f_u$ (cycles/s) with an effective throughput of $\rho_u$ MACs per cycle, requiring $W_u / \rho_u$ cycles.
+We model the dynamic power of the accelerator as $\kappa_u f_u^3$, where $\kappa_u$ is the effective switched capacitance of the device.
+The realized encoding delay and energy are thus
+\begin{align}
+    D_u^{\mathrm{enc}} = \frac{W_u}{\rho_u f_u}, \qquad
+    E_u^{\mathrm{enc}} = \kappa_u f_u^3 D_u^{\mathrm{enc}} = \frac{\kappa_u f_u^2}{\rho_u} W_u.
+    \label{eq:computation_cost}
+\end{align}
+
+\subsection{Processing at Base Station and Downlink}
+For device $u$, the BS runs the decompression expert $D_j$, the semantic decoder, and the task head of $t_u$, incurring a workload of $W^{\mathrm{BS}}_u$ MACs given by
+\begin{equation}
+    W^{\mathrm{BS}}_u = \sum_{j \in \mathcal C} c_{u,j}\, w^{\mathrm{dec}}_{u,j} + W^{\mathrm{sem}}_{u} + W^{\mathrm{head}}_{t_u},
+\end{equation}
+where $w^{\mathrm{dec}}_{u,j}$, $W^{\mathrm{sem}}_{u}$, and $W^{\mathrm{head}}_{t_u}$ are computed analogously to \eqref{eq:workload} and depend on $N_u$ and the task.
+The edge server has a total computing frequency $F$ and throughput $\rho_{\mathrm s}$ MACs per cycle, and allocates frequency $f^{\mathrm s}_u \ge f_{\min}^{\mathrm s} > 0$ (with $U \times f_{\min}^{\mathrm s} \le F$) to process device $u$'s request, which is subject to
+\begin{equation}
+    \sum_{u \in \mathcal U} f^{\mathrm s}_u \le F.
+\end{equation}
+The processing delay at the BS for device $u$ is
+\begin{equation}
+    D_u^{\mathrm{BS}} = \frac{W^{\mathrm{BS}}_u}{\rho_{\mathrm s} f^{\mathrm s}_u}.
+\end{equation}
+Since the BS is powered by the grid, we do not include its energy consumption in the device battery model.
+The BS returns the task result encoded in $L^{\mathrm{dl}}_u$ bits (e.g., $\lceil \log_2 M_{t_u} \rceil$ bits for $M_{t_u}$ classes) in time-division duplex mode over device $u$'s sub-band within the same fading block.
+The BS transmits with a fixed power spectral density $P^{\mathrm{BS}} / B$, so that the power allocated to device $u$'s sub-band is $P^{\mathrm{BS}} b_u / B$ and the total transmit power never exceeds $P^{\mathrm{BS}}$.
+Because the result is a short control-like payload, it is transmitted conventionally at the Shannon rate, yielding the downlink delay
+\begin{equation}
+    D_u^{\mathrm{dl}} = \frac{L^{\mathrm{dl}}_u}{b_u\,\zeta_u},
+    \qquad
+    \zeta_u \triangleq \log_2\!\left(1 + \frac{P^{\mathrm{BS}} g_u |h_u|^2}{N_0 B}\right),
+    \label{eq:dl_delay}
+\end{equation}
+where $\zeta_u$ is the downlink spectral efficiency.
+
+\subsection{End-to-End Delay and Device Energy}
+\label{subsec:delay_energy}
+
+We measure time from the common start of encoding, treating request signaling, allocation signaling, and duplex switching delays as negligible.
+As soon as a device completes encoding, it immediately uploads on its reserved sub-band.
+Let $r_u = D_u^{\mathrm{enc}} + D_u^{\mathrm{tx}}$ denote the upload completion time of device $u$, and let $r_{\max} = \max_{v \in \mathcal{U}} r_v$ be the completion time of the final upload, at which point the half-duplex BS switches from uplink to downlink.
+Because server processing can overlap with radio operation, device $u$'s result becomes ready at $r_u + D_u^{\mathrm{BS}}$; its downlink transmission then begins once both this result and the downlink phase are available. Accordingly, the total completion time and device energy charged to the request are given by
+\begin{align}
+    D_u&=\max\!\left\{r_u+D_u^{\mathrm{BS}},\,r_{\max}\right\}
+         +D_u^{\mathrm{dl}},
+    \label{eq:task_delay}\\
+    E_u&=E_u^{\mathrm{enc}}+E_u^{\mathrm{tx}}.
+    \label{eq:device_energy}
+\end{align}
+
+In~\eqref{eq:device_energy}, the energy budget accounts solely for dynamic encoding and radiated uplink energy, while receive, idle, and other circuit energy expenditures are excluded. Given the batch metadata and joint allocation, $D_u^{\mathrm{tx}}$, $E_u^{\mathrm{tx}}$, $D_u^{\mathrm{BS}}$, and $D_u^{\mathrm{dl}}$ are all deterministic.
+In contrast, device $u$'s realized encoding energy and delay depend on its source content, and the encoding times of other devices can further affect its completion time through $r_{\max}$.
+
+\subsection{Battery Dynamics, Latency Reliability, and Long-Term Task Performance}
+\label{subsec:battery}
+We now restore the epoch index $\tau \in \{1,\ldots,T\}$ to model the cross-epoch battery evolution, long-term latency reliability, and task quality.
+At the start of each epoch $\tau$, the BS observes the information set $\mathcal I[\tau] \triangleq \{t_u[\tau], N_u[\tau], g_u|h_u[\tau]|^2, D_u^{\max}[\tau], E_u^{\mathrm{rem}}[\tau]\}_{u \in \mathcal U}$ and selects the epoch decision
+\begin{equation}
+    \boldsymbol\delta[\tau] \triangleq \big(\boldsymbol\lambda[\tau], \mathbf c[\tau], \mathbf b[\tau], \mathbf p[\tau], \mathbf f^{\mathrm s}[\tau]\big),
+\end{equation}
+where $\boldsymbol\lambda[\tau]\triangleq\{\boldsymbol\lambda_u[\tau]\}_{u\in\mathcal U}$, $\mathbf c[\tau]\triangleq\{\mathbf c_u[\tau]\}_{u\in\mathcal U}$, $\mathbf b[\tau]\triangleq[b_1[\tau],\ldots,b_U[\tau]]^{\mathsf T}$, $\mathbf p[\tau]\triangleq[p_1[\tau],\ldots,p_U[\tau]]^{\mathsf T}$, and $\mathbf f^{\mathrm s}[\tau]\triangleq[f^{\mathrm s}_1[\tau],\ldots,f^{\mathrm s}_U[\tau]]^{\mathsf T}$.
+To adapt to instantaneous channel gains, request metadata, and remaining battery levels without anticipating future realizations or observing $\mathbf X_u^{(0)}[\tau]$, the BS operates under a causal policy $\pi \in \Pi$, which determines $\boldsymbol\delta[\tau]$ based solely on $\mathcal I[\tau]$ and $\tau$.
+We denote by $\mathbb E_{\pi}[\cdot]$ the expectation over the $T$-epoch horizon induced by policy $\pi$.
+
+\subsubsection{Device Battery Budgets}
+Each device $u \in \mathcal U$ starts the $T$-epoch horizon with an initial battery energy budget $E_u^{\mathrm{bat}} > 0$.
+Let $E_u^{\mathrm{rem}}[\tau]$ denote the remaining battery energy of device $u$ at the start of epoch $\tau$, initialized as $E_u^{\mathrm{rem}}[1] = E_u^{\mathrm{bat}}$.
+After encoding and transmission, the device deducts its realized energy expenditure according to
+\begin{equation}
+    E_u^{\mathrm{rem}}[\tau+1] = E_u^{\mathrm{rem}}[\tau] - E_u[\tau], \qquad \tau = 1,\ldots,T,
+    \label{eq:battery_dynamics}
+\end{equation}
+and reports the updated budget with the next request when $\tau < T$.
+For each device, the BS enforces the sufficient battery constraint
+\begin{equation}
+    E_u^{\mathrm{tx}}[\tau]+
+    \frac{\kappa_u f_u^2}{\rho_u}W_u^{\max}[\tau]
+    \le E_u^{\mathrm{rem}}[\tau],\qquad \forall u,\tau,
+    \label{eq:battery_admissible}
+\end{equation}
+where $W_u^{\max}[\tau]$ is \eqref{eq:workload_upper} for the current request and selected compression expert.
+The bound covers every input at the chosen prices and can be conservative when the prices favor smaller experts.
+Since $W_u[\tau] \le W_u^{\max}[\tau]$, the realized expenditure leaves $E_u^{\mathrm{rem}}[\tau+1] \ge 0$ on every admissible sample path, including after epoch $T$.
+We assume that $E_u^{\mathrm{bat}}$ is large enough to cover $T$ epochs of worst-case encoding energy plus minimum uplink transmission energy (under $p^{\min}$, an equal bandwidth share $B/U$, and the minimum-energy compression expert) at the maximum input length, so that \eqref{eq:battery_admissible} admits a feasible multi-device decision in every epoch on every sample path.
+Through \eqref{eq:battery_dynamics}, the energy spent in epoch $\tau$ reduces $E_u^{\mathrm{rem}}[\tau+1]$ and tightens \eqref{eq:battery_admissible} in subsequent epochs, coupling decisions across the horizon.
+
+\subsubsection{Long-Term Latency Reliability}
+Since the realized end-to-end delay $D_u[\tau]$ in \eqref{eq:task_delay} varies with the input content $\mathbf X_u^{(0)}[\tau]$, enforcing a rigid worst-case per-epoch deadline would force overly conservative resource allocation.
+Instead, we impose a long-term probabilistic deadline-satisfaction constraint for each device:
+\begin{equation}
+    \frac{1}{T} \mathbb E_{\pi}\!\left[\sum_{\tau=1}^{T} \mathds 1\!\left\{ D_u[\tau] \le D_u^{\max}[\tau] \right\}\right] \ge 1 - \epsilon_u,
+    \qquad \forall u \in \mathcal U,
+    \label{eq:latency_reliability}
+\end{equation}
+where $D_u^{\max}[\tau]$ is the target latency of device $u$ in epoch $\tau$ and $\epsilon_u \in (0,1)$ is its maximum tolerable deadline-violation probability.
+
+\subsubsection{Long-Term Task Performance}
+In epoch $\tau$, whether device $u$'s predicted output $\hat y_u[\tau]$ is correct depends on the realized input $\mathbf X_u^{(0)}[\tau]$ (unobserved by the BS) and the wireless noise.
+Let $s_{t_u[\tau]}(\hat y_u[\tau], y_u[\tau]) \in [0,1]$ denote the task score relative to the ground truth $y_u[\tau]$ (e.g., $s_{t}(\hat y, y) = \mathds 1\{\hat y = y\}$ for text/image classification and closed-set VQA).
+Furthermore, by letting $\boldsymbol\psi_u[\tau] \triangleq (\boldsymbol\lambda_u[\tau], \mathbf c_u[\tau], \gamma_u[\tau])$ collect the semantic--channel configuration of device $u$ in epoch $\tau$, we define the conditional expected task quality of device $u$ in epoch $\tau$ (written $\bar Q_u[\tau]$ for brevity) as
+\begin{equation}
+    \bar Q_u[\tau](\boldsymbol\psi_u[\tau])
+    \triangleq \mathbb E\!\left[
+    s_{t_u[\tau]}(\hat y_u[\tau], y_u[\tau])
+    \,\middle|\,
+    t_u[\tau], N_u[\tau], \boldsymbol\psi_u[\tau]
+    \right],
+    \label{eq:quality_def}
+\end{equation}
+where the expectation is taken over the unseen source sample $(\mathbf X_u^{(0)}[\tau], y_u[\tau]) \sim \mathcal D_{t_u[\tau]}$ (with $\mathcal D_t$ denoting the data distribution of task $t$) and the independent post-equalization noise $\tilde{\mathbf n}_u[\tau] \sim \mathcal{CN}(\mathbf 0, \gamma_u[\tau]^{-1}\mathbf I_{S_u[\tau]})$, and conditioning on $(t_u[\tau], N_u[\tau])$ reflects the metadata observed by the BS at decision time.
+
+Let $\mathcal U_t[\tau] \triangleq \{u \in \mathcal U : t_u[\tau] = t\}$ denote the set of devices requesting task $t$ in epoch $\tau$.
+Rather than enforcing a rigid accuracy threshold in every single epoch, which would force excessive energy expenditure during deep fades or when a device's battery is nearly depleted, we enforce a long-term average accuracy requirement for each task $t \in \mathcal T$ over the $T$-epoch horizon:
+\begin{equation}
+    \frac{
+        \mathbb E_{\pi}\!\left[\sum_{\tau=1}^{T}\sum_{u \in \mathcal U_t[\tau]} \bar Q_u[\tau]\right]
+    }{
+        \mathbb E_{\pi}\!\left[\sum_{\tau=1}^{T} |\mathcal U_t[\tau]|\right]
+    }
+    \ge Q_t^{\min},
+    \qquad \forall t \in \mathcal T,
+    \label{eq:task_quality}
+\end{equation}
+where $Q_t^{\min} \in (0,1)$ is the target quality of task $t$.
+Equivalently, assuming $\mathbb E \left[ \sum_{\tau=1}^{T} |\mathcal U_t[\tau]| \right] > 0$, \eqref{eq:task_quality} can be written in the additive form
+\begin{equation}
+    \mathbb E_{\pi}\!\left[\sum_{\tau=1}^{T}\sum_{u \in \mathcal U_t[\tau]} \Big(\bar Q_u[\tau] - Q_t^{\min}\Big)\right] \ge 0,
+    \qquad \forall t \in \mathcal T,
+    \label{eq:task_quality_additive}
+\end{equation}
+which replaces the ratio of expectations with a linear, per-epoch additive form (contributing zero in epochs where $\mathcal U_t[\tau] = \varnothing$) and allows the BS to trade off computation and transmit power both across devices and across time according to instantaneous channel conditions and remaining battery levels.
+
+Neither $\bar Q_u[\tau]$ nor the induced encoding workload distribution under \eqref{eq:dual_price_routing} admits a closed-form expression.
+Instead, we assume only \emph{sampling access}: drawing a labeled sample $(\mathbf X_u^{(0)}[\tau], y_u[\tau]) \sim \mathcal D_{t_u[\tau]}$ (which induces its observed token count $N_u[\tau]$) together with an independent noise realization $\tilde{\mathbf n}_u[\tau]$ and executing the encoder under \eqref{eq:dual_price_routing}, wireless channel, and decoder yields unbiased realizations of $E_u^{\mathrm{enc}}[\tau]$, $\mathds 1\{D_u[\tau] \le D_u^{\max}[\tau]\}$, and $s_{t_u[\tau]}(\hat y_u[\tau], y_u[\tau])$.
+By the law of iterated expectations, replacing $\bar Q_u[\tau]$ with $s_{t_u[\tau]}(\hat y_u[\tau], y_u[\tau])$ inside the outer expectation of \eqref{eq:task_quality_additive} leaves the long-term constraint unchanged.
+
+\subsection{Long-Term Joint Optimization Formulation}
+\label{subsec:opt}
+We jointly optimize the policy $\pi \in \Pi$, which selects the epoch decision $\boldsymbol\delta[\tau] = (\boldsymbol\lambda[\tau], \mathbf c[\tau], \mathbf b[\tau], \mathbf p[\tau], \mathbf f^{\mathrm s}[\tau])$ at each epoch $\tau$ from $\mathcal I[\tau]$ and $\tau$, to minimize the expected total device energy over the $T$-epoch horizon as follows:
+\begin{subequations}
+\label{prob:main_prob}
+\begin{align}
+    \min_{\pi \in \Pi}\;
+    &\mathbb E_{\pi}\!\left[\sum_{\tau=1}^{T}\sum_{u\in\mathcal U}E_u[\tau]\right]
+    \label{obj}\\
+    \mathrm{s.t.}\;
+    &\mathbb E_{\pi}\!\left[\sum_{\tau=1}^{T}\sum_{u\in\mathcal U_t[\tau]}\Big(\bar Q_u[\tau]-Q_t^{\min}\Big)\right]\ge0,
+    \;\forall t,
+    \label{c1}\\
+    &\frac{1}{T}\mathbb E_{\pi}\!\left[\sum_{\tau=1}^{T}\mathds 1\!\left\{D_u[\tau]\le D_u^{\max}[\tau]\right\}\right]\ge1-\epsilon_u,
+    \;\forall u,
+    \label{c2}\\
+    &E_u^{\mathrm{tx}}[\tau]+\frac{\kappa_uf_u^2}{\rho_u}W_u^{\max}[\tau]\le E_u^{\mathrm{rem}}[\tau],
+    \;\forall u,\tau,
+    \label{c3}\\
+    &\sum_{u\in\mathcal U}b_u[\tau]\le B,\quad b_u[\tau]\ge b_{\min},
+    \quad\forall u,\tau,
+    \label{c4}\\
+    &\sum_{u\in\mathcal U}f^{\mathrm s}_u[\tau]\le F,\quad f^{\mathrm s}_u[\tau]\ge f_{\min}^{\mathrm s},
+    \quad\forall u,\tau,
+    \label{c5}\\
+    &p^{\min} \le p_u[\tau]\le P_u^{\max},
+    \quad\forall u,\tau,
+    \label{c6}\\
+    &\lambda_\ell^{\min}\le\lambda_u^{(\ell)}[\tau]\le\lambda_\ell^{\max},
+    \;\forall u,\ell,\tau,
+    \label{c7}\\
+    &\sum_{j\in\mathcal C}c_{u,j}[\tau]=1,\quad c_{u,j}[\tau]\in\{0,1\},
+    \quad\forall u,j,\tau,
+    \label{c8}
+\end{align}
+\end{subequations}
+where the battery evolves by \eqref{eq:battery_dynamics} from $E_u^{\mathrm{rem}}[1]=E_u^{\mathrm{bat}}$, and the per-epoch constraints \eqref{c3}--\eqref{c8} must hold almost surely (for every realization).
+
+Problem~\eqref{prob:main_prob} has three features that make it challenging.
+First, it is a sequential stochastic mixed-integer program with long-term constraints \eqref{c1} and \eqref{c2}, whose expectations depend on the unseen inputs and have no closed form, so they can only be evaluated through sampling.
+Second, the decisions are coupled over time through the battery dynamics \eqref{eq:battery_dynamics} and the horizon-level constraints \eqref{c1}--\eqref{c2}, since the energy spent in one epoch shrinks the admissible set \eqref{c3} of all later epochs and the BS can trade off expenditure across favorable and unfavorable channel realizations; solving each epoch in isolation therefore ignores future feasibility and cross-epoch trade-offs and is suboptimal in general.
+Third, the devices are coupled within each epoch through the shared bandwidth \eqref{c4} and server frequency \eqref{c5}, and across devices of the same task through \eqref{c1}.
+We develop a solution that addresses these features in Section~\ref{sec:algo}.
+
+\section{Proposed Design}
+\label{sec:algo}
+
+To solve Problem~\eqref{prob:main_prob} without relying on closed-form approximations of the task quality $\bar Q_u[\tau]$ or the input-dependent encoding workload $W_u[\tau]$, we reformulate the long-term optimization as a finite-horizon Multi-Agent Constrained Markov Decision Process (MA-CMDP) and develop a scalable \emph{PID-Lagrangian Multi-Agent Proximal Policy Optimization (MAPPO-Lagrangian)} framework.
+Our design addresses the three core challenges of \eqref{prob:main_prob} simultaneously: (i)~a permutation-equivariant self-attention actor--critic architecture captures cross-device resource competition and scales cleanly with the number of devices $U$; (ii)~feasible-by-construction hybrid action heads enforce all instantaneous physical and battery constraints \eqref{c3}--\eqref{c8} almost surely; and (iii)~a PID-controlled primal--dual update with decoupled reward and cost critics stabilizes long-term satisfaction of \eqref{c1}--\eqref{c2}.
+
+\subsection{Finite-Horizon MA-CMDP Reformulation}
+\label{subsec:cmdp}
+
+We model each device $u \in \mathcal U$ as an agent coordinated by the BS over the finite horizon $\tau \in \{1,\ldots,T\}$.
+Because the horizon $T$ is finite and battery depletion makes the optimal policy inherently time-varying, we set the RL discount factor to $\gamma_{\mathrm{RL}} = 1$.
+The MA-CMDP is defined by the tuple $\big(\mathcal S, \{\mathcal O_u\}_{u\in\mathcal U}, \mathcal A, P, r, \{g_t^{\mathrm{acc}}\}_{t\in\mathcal T}, \{g_u^{\mathrm{lat}}\}_{u\in\mathcal U}\big)$ as follows:
+
+\begin{itemize}
+    \item \emph{Local Observation and Global State:}
+    At the start of epoch $\tau$, the BS constructs a normalized feature vector $\mathbf o_u[\tau] \in \mathbb R^{d_o}$ for each device $u \in \mathcal U$ from the causal information set $\mathcal I[\tau]$ and the current dual multipliers $(\boldsymbol\mu, \boldsymbol\nu)$:
+    \begin{align}
+        \mathbf o_u[\tau] = \Big[
+        &\mathbf e(t_u[\tau])^{\mathsf T},\;
+        \frac{N_u[\tau]}{N_{\max}},\;
+        \log\!\big(g_u |h_u[\tau]|^2\big),
+        \nonumber\\
+        &\frac{D_u^{\max}[\tau]}{D_{\mathrm{ref}}},\;
+        \frac{E_u^{\mathrm{rem}}[\tau]}{E_u^{\mathrm{bat}}},\;
+        \frac{\tau}{T},\;
+        \mu_{t_u[\tau]},\;
+        \nu_u
+        \Big]^{\mathsf T},
+        \label{eq:local_obs}
+    \end{align}
+    where $\mathbf e(t_u[\tau]) \in \{0,1\}^{|\mathcal T|}$ is a one-hot task indicator, and $N_{\max}, D_{\mathrm{ref}}$ are fixed normalization constants.
+    Including $\tau/T$ enables finite-horizon battery pacing, while including $(\mu_{t_u[\tau]}, \nu_u)$ makes the policy directly aware of the current shadow prices of accuracy and latency.
+    The global state is the set $\mathbf s[\tau] \triangleq \{\mathbf o_u[\tau]\}_{u \in \mathcal U}$, represented as the matrix $\mathbf O[\tau] = [\mathbf o_1[\tau]^{\mathsf T}; \ldots; \mathbf o_U[\tau]^{\mathsf T}] \in \mathbb R^{U \times d_o}$.
+
+    \item \emph{Joint Hybrid Action:}
+    The joint action $\mathbf a[\tau] = \boldsymbol\delta[\tau]$ consists of the per-device compute prices $\boldsymbol\lambda_u[\tau]$, compression expert $\mathbf c_u[\tau]$, transmit power $p_u[\tau]$, and the coupled bandwidth $\mathbf b[\tau]$ and server frequency $\mathbf f^{\mathrm s}[\tau]$.
+
+    \item \emph{Per-Epoch Reward:}
+    To minimize the expected total device energy in \eqref{obj}, we define the shared team reward at epoch $\tau$ as
+    \begin{equation}
+        r[\tau] = -\frac{1}{E_{\mathrm{ref}}}\sum_{u \in \mathcal U} \Big(E_u^{\mathrm{enc}}[\tau] + E_u^{\mathrm{tx}}[\tau]\Big),
+        \label{eq:rl_reward}
+    \end{equation}
+    where $E_{\mathrm{ref}} > 0$ is a constant scaling factor for numerical stability.
+
+    \item \emph{Per-Epoch Constraint Costs:}
+    Using sampling access during offline training, executing the MoE encoder, wireless channel, and decoder on the sampled batch yields unbiased per-epoch constraint costs for each $t \in \mathcal T$ and $u \in \mathcal U$ corresponding to \eqref{c1} and \eqref{c2}:
+    \begin{align}
+        g_t^{\mathrm{acc}}[\tau] &= \sum_{u \in \mathcal U_t[\tau]} \!\Big(Q_t^{\min} - s_t\!\big(\hat y_u[\tau], y_u[\tau]\big)\Big),
+        \label{eq:cost_acc}\\
+        g_u^{\mathrm{lat}}[\tau] &= \mathds 1\!\left\{D_u[\tau] > D_u^{\max}[\tau]\right\} - \epsilon_u.
+        \label{eq:cost_lat}
+    \end{align}
+    By the law of iterated expectations, satisfying $\mathbb E_{\pi}[\sum_{\tau=1}^{T} g_t^{\mathrm{acc}}[\tau]] \le 0$ ($\forall t \in \mathcal T$) and $\frac{1}{T}\mathbb E_{\pi}[\sum_{\tau=1}^{T} g_u^{\mathrm{lat}}[\tau]] \le 0$ ($\forall u \in \mathcal U$) is strictly equivalent to \eqref{c1} and \eqref{c2}, respectively.
+\end{itemize}
+
+\subsection{Scalable Actor--Critic Architecture and Feasible Action Mapping}
+\label{subsec:arch}
+
+A naive flat multilayer perceptron (MLP) actor concatenating all $U$ devices suffers from input/output dimension explosion as $U$ grows and fails to exploit device symmetry.
+Instead, we adopt a centralized-training, weight-shared \emph{Set-Attention} architecture.
+
+\subsubsection{Cross-Device Self-Attention Encoder}
+Each local observation $\mathbf o_u[\tau]$ is first projected into a $d_h$-dimensional embedding via a shared linear layer with LayerNorm and GELU activation.
+The resulting matrix $\mathbf H^{(0)}[\tau] \in \mathbb R^{U \times d_h}$ is passed through $N_{\mathrm{attn}}$ stacked Multi-Head Self-Attention (MHSA) blocks (without positional encodings) with residual connections and feed-forward layers, yielding context-aware device embeddings $\mathbf H[\tau] = [\mathbf h_1[\tau]^{\mathsf T}; \ldots; \mathbf h_U[\tau]^{\mathsf T}] \in \mathbb R^{U \times d_h}$.
+Through self-attention, each device embedding $\mathbf h_u[\tau]$ encodes both its local channel/battery state and the global batch congestion (e.g., competing token lengths, deadlines, and fading across all other devices) while remaining permutation-equivariant and independent of $U$.
+
+\subsubsection{Feasible-by-Construction Hybrid Policy Heads}
+Rather than penalizing violations of \eqref{c3}--\eqref{c8} in the reward, we enforce every instantaneous constraint directly inside the actor's output layer via a sequential sampling map $\tilde{\mathbf a}[\tau] \mapsto \boldsymbol\delta[\tau]$ from latent actions $\tilde{\mathbf a}[\tau]$:
+
+\begin{enumerate}
+    \item \emph{Compute Prices \eqref{c7}:}
+    For each device $u$ and layer $\ell$, a shared MLP head outputs Gaussian parameters $(\mu_{u,\ell}^{\lambda}, \sigma_{u,\ell}^{\lambda})$ from $\mathbf h_u[\tau]$.
+    We sample $\tilde\lambda_u^{(\ell)}[\tau] \sim \mathcal N(\mu_{u,\ell}^{\lambda}, (\sigma_{u,\ell}^{\lambda})^2)$ and map it smoothly into $[\lambda_\ell^{\min}, \lambda_\ell^{\max}]$:
+    \begin{align}
+        \lambda_u^{(\ell)}[\tau] ={}& \frac{\lambda_\ell^{\max} + \lambda_\ell^{\min}}{2}
+        \nonumber\\
+        &+ \frac{\lambda_\ell^{\max} - \lambda_\ell^{\min}}{2}\tanh\!\big(\tilde\lambda_u^{(\ell)}[\tau]\big).
+        \label{eq:act_lambda}
+    \end{align}
+
+    \item \emph{Coupled Bandwidth \eqref{c4} and Server Frequency \eqref{c5}:}
+    A shared head outputs scalar Gaussian bid parameters $(\mu_u^{b}, \sigma_u^{b})$ and $(\mu_u^{f}, \sigma_u^{f})$ from $\mathbf h_u[\tau]$.
+    Sampling latent bids $\tilde z_u^{b} \sim \mathcal N(\mu_u^{b}, (\sigma_u^{b})^2)$ and $\tilde z_u^{f} \sim \mathcal N(\mu_u^{f}, (\sigma_u^{f})^2)$ across all $u \in \mathcal U$ and applying a cross-device softmax guarantees exact feasibility of \eqref{c4}--\eqref{c5}:
+    \begin{align}
+        b_u[\tau] &= b_{\min} + (B - U b_{\min})\,\frac{e^{\tilde z_u^{b}}}{\sum_{v \in \mathcal U} e^{\tilde z_v^{b}}},
+        \label{eq:act_bw}\\
+        f_u^{\mathrm s}[\tau] &= f_{\min}^{\mathrm s} + (F - U f_{\min}^{\mathrm s})\,\frac{e^{\tilde z_u^{f}}}{\sum_{v \in \mathcal U} e^{\tilde z_v^{f}}}.
+        \label{eq:act_freq}
+    \end{align}
+
+    \item \emph{Battery-Admissible Compression Expert \eqref{c8}:}
+    Given $b_u[\tau]$, let $\mathcal C_u^{\mathrm{adm}}[\tau] \subseteq \mathcal C$ denote the subset of compression experts that admit at least the minimum transmit power $p^{\min}$ under \eqref{c3}:
+    \begin{align}
+        \mathcal C_u^{\mathrm{adm}}[\tau] \triangleq{}&
+        \bigg\{j \in \mathcal C :
+        \frac{p^{\min} N_u[\tau] k_j}{b_u[\tau]}
+        \nonumber\\
+        &\quad + \frac{\kappa_u f_u^2}{\rho_u} W_{u,j}^{\max}[\tau]
+        \le E_u^{\mathrm{rem}}[\tau]\bigg\},
+        \label{eq:adm_comp}
+    \end{align}
+    where $W_{u,j}^{\max}[\tau]$ is \eqref{eq:workload_upper} evaluated at $c_{u,j}=1$.
+    (If $\mathcal C_u^{\mathrm{adm}}[\tau] = \varnothing$ due to an overly small $b_u[\tau]$, we fall back to the minimum-energy expert $j^* \in \mathcal C$ minimizing the left-hand side of \eqref{eq:adm_comp}.)
+    The actor masks logits outside $\mathcal C_u^{\mathrm{adm}}[\tau]$ to $-\infty$ and samples $\mathbf c_u[\tau] \sim \operatorname{Categorical}(\operatorname{softmax}(\mathbf z_u^{c}))$.
+
+    \item \emph{Battery-Safe Transmit Power \eqref{c3}, \eqref{c6}:}
+    Conditioned on the realized $\mathbf c_u[\tau]$ and $b_u[\tau]$, the exact admissible transmit power ceiling that simultaneously satisfies \eqref{c3} and \eqref{c6} is
+    \begin{align}
+        P_u^{\mathrm{adm}}[\tau] ={}& \min\bigg\{P_u^{\max},
+        \nonumber\\
+        &\;\frac{b_u[\tau]}{S_u[\tau]}\!\left(E_u^{\mathrm{rem}}[\tau]
+        - \frac{\kappa_u f_u^2}{\rho_u} W_u^{\max}[\tau]\right)\!\bigg\}.
+        \label{eq:adm_power}
+    \end{align}
+    A shared head taking $[\mathbf h_u[\tau], \mathbf c_u[\tau], b_u[\tau]/B]$ outputs $(\mu_u^{p}, \sigma_u^{p})$, samples $\tilde p_u[\tau] \sim \mathcal N(\mu_u^{p}, (\sigma_u^{p})^2)$, and maps it into $[p^{\min}, P_u^{\mathrm{adm}}[\tau]]$:
+    \begin{align}
+        p_u[\tau] ={}& p^{\min} + \big[P_u^{\mathrm{adm}}[\tau] - p^{\min}\big]_+
+        \nonumber\\
+        &\times \sigma_{\mathrm{sig}}\!\big(\tilde p_u[\tau]\big),
+        \label{eq:act_power}
+    \end{align}
+    where $\sigma_{\mathrm{sig}}(x) = (1 + e^{-x})^{-1}$ and $[x]_+ \triangleq \max(0, x)$.
+\end{enumerate}
+
+By parameterizing the PPO policy ratio directly over the latent pre-transformation action $\tilde{\mathbf a}[\tau] = \{\tilde{\boldsymbol\lambda}_u[\tau], \tilde z_u^{b}[\tau], \tilde z_u^{f}[\tau], \mathbf c_u[\tau], \tilde p_u[\tau]\}_{u \in \mathcal U}$, the joint log-probability factorizes cleanly without requiring softmax Jacobian determinants:
+\begin{align}
+    &\log \pi_\theta(\tilde{\mathbf a}[\tau] \mid \mathbf s[\tau])
+    \nonumber\\
+    &= \sum_{u \in \mathcal U}\Big(
+    \log \pi_\theta(\tilde{\boldsymbol\lambda}_u[\tau] \mid \mathbf h_u[\tau])
+    + \log \pi_\theta(\tilde z_u^{b}[\tau] \mid \mathbf h_u[\tau])
+    \nonumber\\
+    &\quad + \log \pi_\theta(\tilde z_u^{f}[\tau] \mid \mathbf h_u[\tau])
+    + \log \pi_\theta(\mathbf c_u[\tau] \mid \mathbf h_u[\tau])
+    \nonumber\\
+    &\quad + \log \pi_\theta(\tilde p_u[\tau] \mid \mathbf h_u[\tau], \mathbf c_u[\tau], b_u[\tau])
+    \Big).
+    \label{eq:joint_logprob}
+\end{align}
+
+\subsubsection{Centralized Multi-Head Critic}
+To avoid value-estimation drift as dual multipliers evolve, we maintain separate value heads for the energy objective and each long-term constraint rather than fitting a single scalarized reward.
+A centralized critic with its own self-attention encoder produces embeddings $\mathbf H^{\mathrm c}[\tau] = [\mathbf h_1^{\mathrm c}[\tau]^{\mathsf T}; \ldots; \mathbf h_U^{\mathrm c}[\tau]^{\mathsf T}]$ and pools them via mean pooling $\bar{\mathbf h}^{\mathrm c}[\tau] = \frac{1}{U}\sum_{u \in \mathcal U}\mathbf h_u^{\mathrm c}[\tau]$ to output:
+(i)~the global energy value $V_\phi^{r}(\mathbf s[\tau])$;
+(ii)~the $|\mathcal T|$ task-accuracy cost values $\{V_\phi^{\mathrm{acc},t}(\mathbf s[\tau])\}_{t \in \mathcal T}$; and
+(iii)~the $U$ per-device latency cost values $\{V_\phi^{\mathrm{lat},u}(\mathbf s[\tau])\}_{u \in \mathcal U}$ (computed from $[\mathbf h_u^{\mathrm c}[\tau], \bar{\mathbf h}^{\mathrm c}[\tau]]$ via a shared head for scalability).
+
+\subsection{Primal--Dual Training via PID-Lagrangian MAPPO}
+\label{subsec:training}
+
+At each outer training iteration $k$, the BS collects a batch of $M$ independent $T$-epoch trajectories under the current policy $\pi_{\theta_{\mathrm{old}}}$.
+For each trajectory, we compute Generalized Advantage Estimates (GAE) with $\gamma_{\mathrm{RL}} = 1$ and smoothing parameter $\lambda_{\mathrm{GAE}} \in (0,1]$ separately for the reward ($\hat A^{r}[\tau]$), each task-accuracy cost ($\hat A^{\mathrm{acc},t}[\tau]$), and each device's latency cost ($\hat A^{\mathrm{lat},u}[\tau]$).
+For example, the temporal-difference error and advantage for the reward are
+\begin{align}
+    \delta^{r}[\tau] &= r[\tau] + V_\phi^{r}(\mathbf s[\tau+1]) - V_\phi^{r}(\mathbf s[\tau]),
+    \nonumber\\
+    \hat A^{r}[\tau] &= \sum_{m=0}^{T-\tau} \lambda_{\mathrm{GAE}}^{m}\,\delta^{r}[\tau+m],
+    \label{eq:gae}
+\end{align}
+with $V_\phi^{r}(\mathbf s[T+1]) \triangleq 0$, and identically for $\hat A^{\mathrm{acc},t}[\tau]$ and $\hat A^{\mathrm{lat},u}[\tau]$.
+
+\subsubsection{Primal Policy and Critic Updates}
+To prevent large Lagrange multipliers from destabilizing the effective policy step size, we form the \emph{rescaled Lagrangian advantage}:
+\begin{align}
+    \hat A^{\mathcal L}[\tau] ={}&
+    \frac{1}{1 + \sum_{t \in \mathcal T} \mu_t^{(k)} + \sum_{u \in \mathcal U} \nu_u^{(k)}}
+    \bigg(\hat A^{r}[\tau]
+    \nonumber\\
+    &- \sum_{t \in \mathcal T} \mu_t^{(k)} \hat A^{\mathrm{acc},t}[\tau]
+    \nonumber\\
+    &- \sum_{u \in \mathcal U} \nu_u^{(k)} \hat A^{\mathrm{lat},u}[\tau]\bigg).
+    \label{eq:lag_adv}
+\end{align}
+Let $\rho_\theta[\tau] \triangleq \pi_\theta(\tilde{\mathbf a}[\tau] \mid \mathbf s[\tau]) / \pi_{\theta_{\mathrm{old}}}(\tilde{\mathbf a}[\tau] \mid \mathbf s[\tau])$ denote the importance sampling ratio.
+We update the actor parameters $\theta$ for $E_{\mathrm{ppo}}$ epochs over mini-batches by maximizing the clipped PPO objective with an entropy bonus:
+\begin{align}
+    &\mathcal L_{\mathrm{actor}}(\theta) = \hat{\mathbb E}\Big[
+    \min\!\Big(\rho_\theta[\tau]\hat A^{\mathcal L}[\tau],
+    \nonumber\\
+    &\quad \operatorname{clip}\!\big(\rho_\theta[\tau], 1-\varepsilon, 1+\varepsilon\big)\hat A^{\mathcal L}[\tau]\Big)
+    \nonumber\\
+    &\quad + c_{\mathrm{ent}}\,\mathcal H\!\big(\pi_\theta(\cdot \mid \mathbf s[\tau])\big)\Big],
+    \label{eq:ppo_actor}
+\end{align}
+where $\varepsilon \in (0,1)$ is the clipping threshold and $c_{\mathrm{ent}} \ge 0$ is the entropy coefficient.
+Simultaneously, the critic parameters $\phi$ are updated by minimizing the sum of mean-squared value errors across all $1 + |\mathcal T| + U$ heads against their respective empirical returns $\hat R^{r}[\tau]$, $\hat R^{\mathrm{acc},t}[\tau]$, and $\hat R^{\mathrm{lat},u}[\tau]$:
+\begin{align}
+    &\mathcal L_{\mathrm{critic}}(\phi) = \hat{\mathbb E}\Big[
+    \big(V_\phi^{r}(\mathbf s[\tau]) - \hat R^{r}[\tau]\big)^2
+    \nonumber\\
+    &\quad + \sum_{t \in \mathcal T}\big(V_\phi^{\mathrm{acc},t}(\mathbf s[\tau]) - \hat R^{\mathrm{acc},t}[\tau]\big)^2
+    \nonumber\\
+    &\quad + \sum_{u \in \mathcal U}\big(V_\phi^{\mathrm{lat},u}(\mathbf s[\tau]) - \hat R^{\mathrm{lat},u}[\tau]\big)^2
+    \Big].
+    \label{eq:ppo_critic}
+\end{align}
+
+\subsubsection{PID Dual Multiplier Updates}
+Standard Lagrangian dual ascent acts as an integral-only controller and often exhibits severe oscillations around the constraint boundaries \eqref{c1}--\eqref{c2}.
+To damp overshoot, we update the multipliers $(\mu_t, \nu_u)$ using a Proportional--Integral--Derivative (PID) controller.
+At outer iteration $k$, compute the empirical batch constraint violations for all $t \in \mathcal T$ and $u \in \mathcal U$:
+\begin{align}
+    \bar G_t^{\mathrm{acc},(k)} &= \frac{1}{M}\sum_{m=1}^{M}\sum_{\tau=1}^{T} g_t^{\mathrm{acc},(m)}[\tau],
+    \quad \forall t,
+    \label{eq:emp_viol_acc}\\
+    \bar G_u^{\mathrm{lat},(k)} &= \frac{1}{MT}\sum_{m=1}^{M}\sum_{\tau=1}^{T} g_u^{\mathrm{lat},(m)}[\tau],
+    \quad \forall u.
+    \label{eq:emp_viol_lat}
+\end{align}
+With non-negative PID gains $(K_P, K_I, K_D)$, the integral and derivative states and the dual multipliers are updated as
+\begin{align}
+    I_t^{(k)} &= \big[I_t^{(k-1)} + \bar G_t^{\mathrm{acc},(k)}\big]_+,
+    \nonumber\\
+    D_t^{(k)} &= \big[\bar G_t^{\mathrm{acc},(k)} - \bar G_t^{\mathrm{acc},(k-1)}\big]_+,
+    \nonumber\\
+    \mu_t^{(k+1)} &= \big[K_P \bar G_t^{\mathrm{acc},(k)} + K_I I_t^{(k)} + K_D D_t^{(k)}\big]_+,
+    \label{eq:pid_mu}
+\end{align}
+and identically for $\nu_u^{(k+1)}$ using $\bar G_u^{\mathrm{lat},(k)}$.
+The complete training procedure is summarized in Algorithm~\ref{alg:mappo_lag}.
+
+\begin{algorithm}[t]
+\caption{PID-Lagrangian MAPPO for Multi-Task MoE-SemCom}
+\label{alg:mappo_lag}
+\begin{algorithmic}[1]
+\STATE Initialize actor $\theta$, critic $\phi$, multipliers $\mu_t^{(1)} = \nu_u^{(1)} = 0$, and PID states $I_t^{(0)} = \bar G_t^{\mathrm{acc},(0)} = 0$, $I_u^{\mathrm{lat},(0)} = \bar G_u^{\mathrm{lat},(0)} = 0$ ($\forall t \in \mathcal T, u \in \mathcal U$).
+\FOR{outer iteration $k = 1, \ldots, K_{\max}$}
+    \STATE Set $\theta_{\mathrm{old}} \leftarrow \theta$ and initialize trajectory buffer $\mathcal B \leftarrow \varnothing$.
+    \FOR{episode $m = 1, \ldots, M$ (in parallel)}
+        \STATE Reset batteries $E_u^{\mathrm{rem}}[1] = E_u^{\mathrm{bat}}$ ($\forall u \in \mathcal U$).
+        \FOR{epoch $\tau = 1, \ldots, T$}
+            \STATE Observe $\mathcal I[\tau]$ and form $\mathbf s[\tau]$ via \eqref{eq:local_obs}.
+            \STATE Sample latent action $\tilde{\mathbf a}[\tau] \sim \pi_{\theta_{\mathrm{old}}}(\cdot \mid \mathbf s[\tau])$ and map to feasible $\boldsymbol\delta[\tau]$ via \eqref{eq:act_lambda}--\eqref{eq:act_power}.
+            \STATE Execute MoE encoding \eqref{eq:dual_price_routing}, wireless transmission \eqref{eq:wireless_trans}, and decoding on sampled inputs to obtain $E_u[\tau]$, $D_u[\tau]$, and $s_{t_u[\tau]}(\hat y_u[\tau], y_u[\tau])$.
+            \STATE Compute $r[\tau]$, $\{g_t^{\mathrm{acc}}[\tau]\}$, $\{g_u^{\mathrm{lat}}[\tau]\}$ via \eqref{eq:rl_reward}--\eqref{eq:cost_lat}, and update $E_u^{\mathrm{rem}}[\tau+1]$ via \eqref{eq:battery_dynamics}.
+            \STATE Store transition in $\mathcal B$.
+        \ENDFOR
+    \ENDFOR
+    \STATE Compute GAE advantages $\hat A^{r}$, $\hat A^{\mathrm{acc},t}$, $\hat A^{\mathrm{lat},u}$ via \eqref{eq:gae} and rescaled $\hat A^{\mathcal L}$ via \eqref{eq:lag_adv}.
+    \FOR{PPO epoch $e = 1, \ldots, E_{\mathrm{ppo}}$}
+        \STATE Update $\theta$ by ascending $\nabla_\theta \mathcal L_{\mathrm{actor}}(\theta)$ in \eqref{eq:ppo_actor} and $\phi$ by descending $\nabla_\phi \mathcal L_{\mathrm{critic}}(\phi)$ in \eqref{eq:ppo_critic} over mini-batches from $\mathcal B$.
+    \ENDFOR
+    \STATE Evaluate $\bar G_t^{\mathrm{acc},(k)}$ and $\bar G_u^{\mathrm{lat},(k)}$ via \eqref{eq:emp_viol_acc}--\eqref{eq:emp_viol_lat}, and update $\mu_t^{(k+1)}$ and $\nu_u^{(k+1)}$ via \eqref{eq:pid_mu}.
+\ENDFOR
+\RETURN Trained policy $\pi_{\theta^*}$ and converged multipliers $(\boldsymbol\mu^*, \boldsymbol\nu^*)$.
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Online Deployment and Complexity}
+\label{subsec:complexity}
+
+Once offline training converges, the critic network and ground-truth labels are discarded.
+At the beginning of each epoch $\tau$ during online deployment, the BS forms $\mathbf s[\tau]$ from $\mathcal I[\tau]$ and the converged multipliers $(\boldsymbol\mu^*, \boldsymbol\nu^*)$, performs a single deterministic forward pass of the actor $\pi_{\theta^*}$ (using distribution means for continuous heads and $\arg\max$ for $\mathbf c_u[\tau]$), and broadcasts $(\boldsymbol\lambda_u[\tau], \mathbf c_u[\tau], b_u[\tau], p_u[\tau])$ to each device $u \in \mathcal U$.
+The online inference complexity at the BS is $\mathcal O\!\big(N_{\mathrm{attn}}(U^2 d_h + U d_h^2)\big)$, which is quadratic in $U$ with a small hidden width $d_h$ (e.g., $d_h = 128$) and executes in sub-millisecond time on an edge server.
+Moreover, because all actor layers are weight-shared across devices, the trained policy naturally generalizes across varying device counts $U$ without architectural modification.
+
+\section{Numerical Results}
+\label{sec:results}
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+\bibliographystyle{IEEEtranN}
+{\footnotesize \bibliography{references}}
+
+\end{document}
+
