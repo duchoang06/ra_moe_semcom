@@ -1,0 +1,9 @@
+# Tiny test of the live MoE backend: small request pools and a few iterations.
+base: tiny.yaml
+run:
+  name: moe-tiny
+  backend: moe
+  device: cuda
+moe:
+  pretrained_dir: /home/necphy/duc_sr/ra_moe_semcom/pretrained
+  pool_size: {vqa: 512, txt_cls: 256, vid_cls: 256}

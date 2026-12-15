@@ -5,6 +5,37 @@ Newest first. One entry per run: date, command/config, checkpoint, log, headline
 The pretraining eval accuracies below are at AWGN, 15 dB, with a random channel width per batch
 (see code_overview.md, Gaps vs spec (b)).
 
+## 2026-12-15: why the model is robust to noise, and the energy breakdown (no training)
+- Script: `python -m RL.analysis.snr_robustness` (moe_tiny pools, 256 requests per task), output `runs/analysis_snr.json`;
+  energy breakdown and FLOP-counter check inline (numbers in `docs/rl_code.md`).
+- Transmitted symbols are low-rank: 90% of the energy in 5-12 of 96-384 real dims per token (participation rank
+  2.4-5.9). Head attention pools over about 20 (VQA, SST-2) or 100 (MOSEI) effective tokens. Together about
+  25-35 dB of processing gain, so accuracy only drops below -15 dB.
+- Label priors: VQA "no" 20.7%, SST-2 50%, MOSEI test 71% positive (model 0.75).
+- ViT-B/16 embedder 17.0 GMACs measured (analytic 17.7); it is 79% of device compute for VQA and SST-2, 6% for MOSEI.
+  At 2 pJ/MAC: VQA embedder 36.6 mJ, MoE 9.6 mJ at lambda = 0, transmit 0.005-3.9 mJ.
+
+## 2026-12-15: MoE backend sensitivity check (no training)
+- Script: inline check with `RL/backends/moe.py`, small pools (`RL/configs/moe_tiny.yaml`), 256-384 requests
+  per task, lambda = 0 unless stated.
+- At lambda = 0 the RL encoder matches the pretrained blocks exactly (max diff 0.0, all tasks).
+- Accuracy vs SNR (j = 0 / j = 3): VQA 0.47/0.47 at +10 dB, 0.45/0.47 at -10, 0.44/0.45 at -15, 0.37/0.44
+  at -20, 0.20/0.25 at -30. SST-2 0.86 flat down to -15 dB, 0.65/0.76 at -30. MOSEI 0.74-0.76 flat down to
+  -20 dB, 0.71/0.75 at -30.
+- Accuracy vs price (VQA, 5 dB): 0.45 at lambda = -4, 0.49 at 0, 0.45 at +4. FFN workload 3.83 / 2.36 / 0.96 GMACs.
+- Takeaway: with the placeholder channel (SNR mostly > -10 dB) only the prices affect quality. See
+  `docs/rl_code.md`, Findings.
+
+## 2026-12-15: surrogate smoke test of the RL code
+- Run: `runs/20261215-0012_surr-smoke` (tmux `rl-surr-smoke`), `RL/configs/default.yaml`, backend surrogate,
+  300 iterations, N_traj 32, U 10, T 20, seed 0, CPU only (GPU 0 GB), 270 s.
+- Energy per trajectory 10.04 J (first 20 iterations) -> 9.40 J (last 50), about -6%.
+- Quality (last 50 iterations) VQA 0.378 vs 0.40, SST-2 0.838 vs 0.84, MOSEI 0.746 vs 0.76: slightly below the
+  targets, and mu_vqa was rising (0.24 at the end), so the run was stopped before the multipliers settled.
+- Deadlines: all 10 devices above 1 - eps_u (lowest rate 0.997); nu = 0. Constraint violations (c3)-(c8): 0.
+- Policy moved toward higher prices (mean lambda 0 -> 1.4), the smallest expert (j = 0 in 75% of requests) and
+  lower power. The surrogate is synthetic, so these numbers only show that the pipeline learns.
+
 ## 2026-12-10: MoE SemCom pretraining, rerun (`fixedconfig`)
 - Log: `pretrained/log/moe_60M_fixedconfig_20261210_153128.log`
 - Model: `MoE_SemCom`, 3 tasks, 60 epochs, 82.1M trainable / 249.0M total parameters.
