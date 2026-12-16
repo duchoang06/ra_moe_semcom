@@ -43,7 +43,8 @@ class RunConfig:
     ckpt_dir: str = './checkpoints'
     ckpt_name: str = 'moe_60M_fixedconfig'
     interim_ckpt_dir: str = ''    # if set, a checkpoint is saved there at every evaluation
-    init_checkpoint: str = ''     # if set, start from this state dict (fine-tuning); same model config required
+    init_checkpoint: str = ''     # if set, start from this state dict (fine-tuning)
+    init_strict: bool = True      # False: load only matching tensors (new modules start fresh)
     lr: float = 1e-4              # peak AdamW learning rate
     warmup_frac: float = 0.1      # linear warmup over this fraction of all steps, then cosine decay
     min_lr_ratio: float = 0.5     # cosine decays to min_lr_ratio * lr
@@ -92,6 +93,12 @@ class ModelConfig:
     # Peak-to-peak pixel range for the img_rec PSNR. The ViT processor maps pixels to [-1, 1]
     # (mean 0.5, std 0.5), so 2.0 is the correct value; 1.0 (old default) reports PSNR 6.02 dB too low.
     max_pixel_val: float = 1.0
+
+    # img_rec from an intermediate ViT layer: 0 = last layer (as before); l > 0 = output of ViT block l (frozen),
+    # with its own projection, and only blocks 1..l are run for img_rec requests.
+    img_rec_vit_layer: int = 0
+    # img_rec head: 0 = one Linear per token (as before); h > 0 = MLP Linear(d, h) -> GELU -> Linear(h, 3*P*P)
+    img_rec_head_hidden: int = 0
 
     # image size
     img_size: int = 224

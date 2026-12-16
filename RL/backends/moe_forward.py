@@ -15,11 +15,15 @@ import torch.nn.functional as F
 from ..routing import price_topk
 
 
+# The pretrained/ code is imported from this repo checkout (next to RL/), so code and RL always match;
+# pdir is only where data/ and checkpoints/ live (it may be another checkout of the same repo).
+CODE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "pretrained"))
+
+
 def import_pretrained(pdir: str):
-    pdir = os.path.abspath(pdir)
-    if pdir not in sys.path:
-        sys.path.insert(0, pdir)
-    return pdir
+    if CODE_DIR not in sys.path:
+        sys.path.insert(0, CODE_DIR)
+    return os.path.abspath(pdir)
 
 
 def channel_dims_from_state_dict(sd: dict) -> list[int]:
@@ -54,7 +58,7 @@ def build_model(pdir: str, checkpoint: str | None, channel_dims: list[int] | Non
     if channel_dims:
         mcfg.channel_router_dims = list(channel_dims)
     ts = set(rcfg.task_selection)
-    vis = VisionEmbedder(output_dim=mcfg.d_model) if with_embedders and {"img_rec", "img_cls", "vqa"} & ts else None
+    vis = VisionEmbedder(output_dim=mcfg.d_model, rec_layer=getattr(mcfg, "img_rec_vit_layer", 0)) if with_embedders and {"img_rec", "img_cls", "vqa"} & ts else None
     txt = TextEmbedder(output_dim=mcfg.d_model) if with_embedders and {"txt_rec", "txt_cls", "vqa"} & ts else None
     mos = MoseiEmbedder(output_dim=mcfg.d_model) if with_embedders and "vid_cls" in ts else None
     model = MoE_SemCom(mcfg, rcfg, vis, txt, mos)

@@ -82,7 +82,8 @@ if __name__ == "__main__":
     # ---------------------------------------------------------
     vision_embedder = text_embedder = mosei_embedder = None
     if {'img_rec', 'img_cls', 'vqa'} & set(task_selection):
-        vision_embedder = VisionEmbedder(output_dim=cfg.d_model, freeze_all=run_cfg.freeze_embedders)  # always 197 tokens
+        vision_embedder = VisionEmbedder(output_dim=cfg.d_model, freeze_all=run_cfg.freeze_embedders,
+                                         rec_layer=cfg.img_rec_vit_layer)  # always 196 tokens (CLS removed)
     if {'txt_rec', 'txt_cls', 'vqa'} & set(task_selection):
         text_embedder = TextEmbedder(output_dim=cfg.d_model, freeze_all=run_cfg.freeze_embedders)
     if 'vid_cls' in task_selection:
@@ -136,7 +137,15 @@ if __name__ == "__main__":
 
     model = MoE_SemCom(cfg, run_cfg, vision_embedder, text_embedder, mosei_embedder).to(device)
     if run_cfg.init_checkpoint:
-        model.load_state_dict(torch.load(run_cfg.init_checkpoint, map_location=device, weights_only=False), strict=True)
+        init_sd = torch.load(run_cfg.init_checkpoint, map_location=device, weights_only=False)
+        if run_cfg.init_strict:
+            model.load_state_dict(init_sd, strict=True)
+        else:
+            # keep only tensors whose name and shape match; new or reshaped modules keep their fresh init
+            own = model.state_dict()
+            keep = {k: v for k, v in init_sd.items() if k in own and own[k].shape == v.shape}
+            model.load_state_dict(keep, strict=False)
+            print(f"Init: loaded {len(keep)}/{len(own)} tensors; fresh: {sorted(set(own) - set(keep))}")
         print(f"Initialized from {run_cfg.init_checkpoint}")
 
     trainable_params = sum(p.numel() for p in model.parameters() if p.requires_grad)

@@ -45,10 +45,11 @@ class TextEmbedder(nn.Module):
         return projected
 
 class VisionEmbedder(nn.Module):
-    def __init__(self, output_dim=768, vit_model_name="google/vit-base-patch16-224-in21k", freeze_all=False):
+    def __init__(self, output_dim=768, vit_model_name="google/vit-base-patch16-224-in21k", freeze_all=False, rec_layer=0):
         super().__init__()
         self.vit_model = ViTModel.from_pretrained(vit_model_name)
         self.freeze_all = freeze_all
+        self.rec_layer = rec_layer   # > 0: img_rec uses the output of ViT block rec_layer
         self.processor = ViTImageProcessor.from_pretrained(vit_model_name)
 
         # for p in self.vit_model.parameters():
@@ -65,6 +66,8 @@ class VisionEmbedder(nn.Module):
                 param.requires_grad = False
 
         self.projection = nn.Linear(self.vit_model.config.hidden_size, output_dim)
+        if rec_layer > 0:
+            self.rec_projection = nn.Linear(self.vit_model.config.hidden_size, output_dim)
 
     def train(self, mode=True):
         super().train(mode)
@@ -81,6 +84,15 @@ class VisionEmbedder(nn.Module):
             pixel_values = images.to(device).float()
         else:
             raise TypeError("Images must be list of PIL or Tensor.")
+
+        if self.rec_layer > 0 and task_name == 'img_rec':
+            # intermediate features keep the pixel detail that the last layer drops; run blocks 1..rec_layer only
+            dtype = self.vit_model.embeddings.patch_embeddings.projection.weight.dtype
+            h = self.vit_model.embeddings(pixel_values.to(dtype))
+            for blk in self.vit_model.encoder.layer[:self.rec_layer]:
+                h = blk(h)
+                h = h[0] if isinstance(h, tuple) else h
+            return self.rec_projection(h[:, 1:, :])  # removing the CLS token
 
         # with torch.no_grad():
         outputs = self.vit_model(pixel_values=pixel_values)
@@ -163,7 +175,7 @@ class ImageClassificationHead(nn.Module):
 
     
 class ImageReconstructionHead(nn.Module):
-    def __init__(self, d_model: int, img_size: int = 224, patch_size: int = 16):
+    def __init__(self, d_model: int, img_size: int = 224, patch_size: int = 16, hidden: int = 0):
         super().__init__()
         self.d_model = d_model
         self.img_size = img_size
@@ -173,8 +185,11 @@ class ImageReconstructionHead(nn.Module):
         self.num_patches = self.num_patches_per_side ** 2    # 196
         self.patch_dim = 3 * patch_size * patch_size         # 3*16*16 = 768
 
-        # Map each token (D) → flattened patch pixels (3 * P * P)
-        self.proj = nn.Linear(d_model, self.patch_dim)
+        # Map each token (D) → flattened patch pixels (3 * P * P); hidden > 0: 2-layer MLP
+        if hidden > 0:
+            self.proj = nn.Sequential(nn.Linear(d_model, hidden), nn.GELU(), nn.Linear(hidden, self.patch_dim))
+        else:
+            self.proj = nn.Linear(d_model, self.patch_dim)
 
     def forward(self, patch_tokens: torch.Tensor, pad_mask: Optional[torch.Tensor] = None) -> torch.Tensor:
         """
