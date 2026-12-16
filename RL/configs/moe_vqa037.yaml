@@ -1,0 +1,44 @@
+# Live MoE backend with a reachable VQA target. Run 1 (runs/20261216-0416_moe-1k) used 0.40, which equals the
+# best VQA any policy can reach (RL/analysis/baselines.py: price 0, largest expert, full power), so mu_vqa never settled.
+base: moe.yaml
+moe:
+  pretrained_dir: /home/necphy/duc_sr/ra_moe_semcom/pretrained
+tasks:                        # order = task index (as in pretrained RunConfig.task_selection)
+  # probs: 6-task (img_rec, img_cls, vqa, txt_rec, txt_cls, vid_cls) = (0.103, 0.034, 0.632, 0.127, 0.042, 0.063)
+  # renormalized over the 4 tasks by 0.840 (as in pretrained/configs/smallk_snr10_awgn_imgrec.yaml)
+  - name: img_rec
+    prob: 0.1226
+    Q_min: 0.75               # PLACEHOLDER, SSIM
+    N_range: [196, 196]
+    D_max_range: [0.12, 0.35] # PLACEHOLDER [s]
+    L_dl: 24576               # PLACEHOLDER: 32 x 32 RGB at 8 bits, if the image is returned to the device
+    emb_macs_per_token: 30.9e+6   # ViT blocks 1-4 + projection, / 196
+    head_macs: 462.4e+6       # MLP head 768-1536-768 on 196 tokens
+    sem_macs_per_token: 0.0
+  - name: vqa
+    prob: 0.7524
+    Q_min: 0.37               # PLACEHOLDER; 0.40 is the ceiling (all-out baseline), see docs/experiments.md
+    N_range: [207, 230]       # surrogate only; the moe backend uses the real token counts
+    D_max_range: [0.12, 0.35] # PLACEHOLDER [s]
+    L_dl: 12                  # ceil(log2 3129)
+    emb_macs_per_token: 85.0e+6   # ViT-B/BERT-base ~85M MACs per token (moe backend measures it)
+    head_macs: 5.0e+6
+    sem_macs_per_token: 0.0
+  - name: txt_cls
+    prob: 0.0500
+    Q_min: 0.82               # PLACEHOLDER
+    N_range: [5, 66]
+    D_max_range: [0.10, 0.30]
+    L_dl: 1
+    emb_macs_per_token: 85.0e+6
+    head_macs: 2.0e+6
+    sem_macs_per_token: 0.0
+  - name: vid_cls
+    prob: 0.0750
+    Q_min: 0.76               # PLACEHOLDER
+    N_range: [60, 150]
+    D_max_range: [0.10, 0.30]
+    L_dl: 1
+    emb_macs_per_token: 1.0e+6
+    head_macs: 2.0e+6
+    sem_macs_per_token: 0.0
