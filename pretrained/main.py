@@ -135,6 +135,9 @@ if __name__ == "__main__":
 
 
     model = MoE_SemCom(cfg, run_cfg, vision_embedder, text_embedder, mosei_embedder).to(device)
+    if run_cfg.init_checkpoint:
+        model.load_state_dict(torch.load(run_cfg.init_checkpoint, map_location=device, weights_only=False), strict=True)
+        print(f"Initialized from {run_cfg.init_checkpoint}")
 
     trainable_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
     total_params = sum(p.numel() for p in model.parameters())
@@ -156,14 +159,14 @@ if __name__ == "__main__":
     optimizer = torch.optim.AdamW([
         {'params': decay, 'weight_decay': 0.1},
         {'params': no_decay, 'weight_decay': 0.0},
-    ], lr=1e-4, betas=(0.9, 0.95))
+    ], lr=run_cfg.lr, betas=(0.9, 0.95))
 
     # Linear warmup (10%) -> cosine decay to min_lr_ratio * peak LR
     num_epochs = run_cfg.num_epochs
     steps_per_epoch = run_cfg.steps_per_epoch
     total_steps = num_epochs * steps_per_epoch
-    warmup_steps = int(0.1 * total_steps)
-    min_lr_ratio = 0.5
+    warmup_steps = int(run_cfg.warmup_frac * total_steps)
+    min_lr_ratio = run_cfg.min_lr_ratio
 
     def get_lr_multiplier(step):
         if step < warmup_steps:

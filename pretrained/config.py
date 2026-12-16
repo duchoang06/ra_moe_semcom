@@ -43,6 +43,10 @@ class RunConfig:
     ckpt_dir: str = './checkpoints'
     ckpt_name: str = 'moe_60M_fixedconfig'
     interim_ckpt_dir: str = ''    # if set, a checkpoint is saved there at every evaluation
+    init_checkpoint: str = ''     # if set, start from this state dict (fine-tuning); same model config required
+    lr: float = 1e-4              # peak AdamW learning rate
+    warmup_frac: float = 0.1      # linear warmup over this fraction of all steps, then cosine decay
+    min_lr_ratio: float = 0.5     # cosine decays to min_lr_ratio * lr
 
     def __post_init__(self):
         pass 
