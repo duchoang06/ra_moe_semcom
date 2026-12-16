@@ -5,6 +5,26 @@ Newest first. One entry per run: date, command/config, checkpoint, log, headline
 The pretraining eval accuracies below are at AWGN, 15 dB, with a random channel width per batch
 (see code_overview.md, Gaps vs spec (b)).
 
+## 2026-12-16: runs 4 and 5, more exploration (`runs/20261216-1435_moe-1k-vqa037-etaI1-{ent,stdmin}`, tmux `rl-ent`, `rl-stdmin`)
+- Same as run 3 (moe_vqa037.yaml, eta_I 1.0, seed 0) plus: run 4 `ppo.c_ent=0.01` (entropy bonus); run 5
+  `net.log_std_min=-2.0` (Gaussian heads keep std >= 0.135 in pre-squash space). Started 14:35 EST, in parallel.
+- Goal: keep the price head exploring so the policy can find lambda ~ 1, where the all-out baseline meets both targets.
+
+## 2026-12-16: runs 2 and 3, reachable VQA target 0.37 (`runs/20261216-0707_moe-1k-vqa037`, `..._moe-1k-vqa037-etaI1`)
+- `python -m RL.train --config RL/configs/moe_vqa037.yaml --out <run> --set run.name=<name> [pid.eta_I=1.0]` (moe_rl),
+  seed 0, 1000 iterations, in parallel in tmux `rl-vqa037` and `rl-vqa037-etaI1`. 7 h 18 min and 6 h 34 min (15-40 s per
+  iteration: the shared GPU was busier than in run 1), about 4 GB GPU each.
+- Mean of the last 50 iterations (run 2 eta_I 0.1 / run 3 eta_I 1.0):
+  energy 1.32 / 1.41 J; img_rec 0.70 / 0.71 vs 0.75; VQA 0.327 / 0.352 vs 0.37; SST-2 0.85 / 0.85 vs 0.82;
+  MOSEI 0.78 / 0.77 vs 0.76; mean price 2.42 / 1.57; expert use (k 4/8/16/32) run 2 0/100/0/0%, run 3 5/11/84/0%.
+  Deadlines: worst device 0.997-0.999 vs 1 - eps_u; nu = 0; violations of (c3)-(c8): 0.
+- Final multipliers mu (img_rec, VQA, SST-2, MOSEI): run 2 [0.68, 3.37, 0, 0], run 3 [4.32, 20.56, 0, 0]; both still rising.
+  Entropy at the end -8.1 / -5.0 (7.8 at the start).
+- Faster multipliers (run 3) pushed the policy to a lower price and the k = 16 expert, which raised VQA from 0.33 to 0.35,
+  but it still misses both targets. The fixed all-out policy at lambda = 1 reaches VQA 0.372 and img_rec 0.81 for 1.42 J,
+  about the energy run 3 uses, so a feasible policy exists and the learner is stuck: the price head stopped exploring
+  (no entropy bonus, log-std floor -5) before the multipliers grew. Runs 4 and 5 test two fixes.
+
 ## 2026-12-16: first long RL run on the live model (`runs/20261216-0416_moe-1k`, tmux `rl-moe-1k`)
 - `python -m RL.train --config RL/configs/moe.yaml --set run.name=moe-1k ppo.N_iter=1000 moe.pretrained_dir=...` (moe_rl),
   model moe_smallk_snr10_awgn_imgrec_l4_ft, default placeholders (U 10, T 20, distances 0.2-1 km), seed 0.
