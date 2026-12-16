@@ -62,7 +62,7 @@ class SystemConfig:
     pathloss_a: float = 128.1          # PL_dB = a + b log10(dist_km)
     pathloss_b: float = 37.6
     # per-device static parameters, drawn uniformly at each trajectory reset (or once, see resample_static)
-    dist_km_range: list = field(default_factory=lambda: [0.05, 0.3])
+    dist_km_range: list = field(default_factory=lambda: [0.2, 1.0])
     f_range: list = field(default_factory=lambda: [0.8e9, 1.2e9])        # f_u [cycles/s]
     rho_range: list = field(default_factory=lambda: [256.0, 512.0])      # rho_u [MACs/cycle]
     kappa_range: list = field(default_factory=lambda: [4e-28, 1.2e-27])  # kappa_u
