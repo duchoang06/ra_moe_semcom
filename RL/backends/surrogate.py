@@ -27,6 +27,9 @@ class SurrogateBackend:
         self.width, self.fid = t(sg.width_dB), t(sg.fid_drop)
         self.h = t(cfg.model.h)
         self.h_tilde = self.h / self.h[-1]
+        # continuous score (e.g. img_rec SSIM): s = q + noise; otherwise s ~ Bernoulli(q)
+        self.cont = torch.as_tensor(list(sg.continuous) or [False] * len(cfg.tasks), device=device)
+        self.cont_noise = sg.cont_noise
         self.emb_pt = torch.as_tensor([tk.emb_macs_per_token for tk in cfg.tasks], dtype=DTYPE, device=device)
 
     def sample_requests(self, task: torch.Tensor) -> dict:
@@ -53,5 +56,7 @@ class SurrogateBackend:
         top = self.top[task] - self.drop_j[task, j] - self.fid[task] * (1 - frac)
         fl = self.floor[task]
         q = fl + (top - fl) * torch.sigmoid((snr_dB.float() - self.snr50[task, j]) / self.width[task])
-        score = torch.bernoulli(q.clamp(0, 1))
+        q = q.clamp(0, 1)
+        cont = self.cont[task]
+        score = torch.where(cont, (q + self.cont_noise * torch.randn_like(q)).clamp(0, 1), torch.bernoulli(q))
         return score, ffn

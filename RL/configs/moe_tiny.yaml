@@ -6,4 +6,4 @@ run:
   device: cuda
 moe:
   pretrained_dir: /home/necphy/duc_sr/ra_moe_semcom/pretrained
-  pool_size: {vqa: 512, txt_cls: 256, vid_cls: 256}
+  pool_size: {img_rec: 256, vqa: 512, txt_cls: 256, vid_cls: 256}

@@ -14,7 +14,8 @@ Notes on modeling choices (flagged in docs/rl_code.md):
   - N_u counts valid tokens (padding excluded), as in the paper. Requests are embedded one length at
     a time, so BERT sees no padding (in pretraining BERT ran on padded batches without a mask).
   - Score s = 1{argmax = label}: top-1 answer match for VQA, accuracy for SST-2 and MOSEI, as in
-    pretraining eval.
+    pretraining eval. img_rec: s = SSIM of the reconstruction (in [0, 1], RL/backends/metrics.py);
+    the target image (ViT-normalized, 224 x 224) is cached with X^(0).
   - The channel uses fading 'none' with snr = gamma_u, which equals Rayleigh + ZF at that SNR.
     Power normalization runs over all symbols of the padded sequence, as in pretraining.
 """
@@ -31,6 +32,7 @@ import torch.nn.functional as F
 
 from ..system import DTYPE
 from . import moe_forward as mf
+from .metrics import task_score
 
 # --- analytic MACs of the modality embedders (dominant linear layers, as in eq. workload) ---
 D_BB, FF_BB, L_BB = 768, 3072, 12          # ViT-B/16 and BERT-base
@@ -40,10 +42,11 @@ def _transformer_macs(n: int) -> float:
     return L_BB * (4 * n * D_BB ** 2 + 2 * n ** 2 * D_BB + 2 * n * D_BB * FF_BB)
 
 
-def vit_macs() -> float:
+def vit_macs(n_blocks: int = L_BB) -> float:
+    """ViT-B/16 up to block n_blocks (12 = whole model; img_rec may read an earlier block)."""
     n_patch = 196
     patch_embed = n_patch * (3 * 16 * 16) * D_BB
-    return patch_embed + _transformer_macs(n_patch + 1) + n_patch * D_BB * D_BB   # + projection
+    return patch_embed + _transformer_macs(n_patch + 1) * n_blocks / L_BB + n_patch * D_BB * D_BB   # + projection
 
 
 def bert_macs(n: int) -> float:
@@ -112,8 +115,12 @@ class MoEBackend:
     # ------------------------------------------------------------------ cache of X^(0)
     def _dataset(self, task):
         from transformers import BertTokenizer
-        from dataset import MOSEIDataset, SST2TextTask, VQAv2Task
+        from dataset import CIFAR10ImageTask, MOSEIDataset, SST2TextTask, VQAv2Task
         split = self.cfg.moe.splits[task]
+        if task == "img_rec":
+            assert split in ("train", "test"), "CIFAR-10 has train and test splits"
+            return CIFAR10ImageTask(os.path.join(self.pdir, "data"), train=split == "train", task="img_rec",
+                                    patch_size=self.mcfg.patch_size)
         if task == "vqa":
             tok = BertTokenizer.from_pretrained("bert-base-uncased")
             return VQAv2Task(root=os.path.join(self.pdir, "data", "vqav2"), split=split, tokenizer=tok,
@@ -146,7 +153,7 @@ class MoEBackend:
     @torch.no_grad()
     def _build_cache(self, task):
         from torch.utils.data import DataLoader
-        from dataset import batch_to_inputs, collate_text, collate_vqa, mosei_collate_fn
+        from dataset import batch_to_inputs, collate_img, collate_text, collate_vqa, mosei_collate_fn
         mc = self.cfg.moe
         ds = self._dataset(task)
         n_all = len(ds)
@@ -170,12 +177,13 @@ class MoEBackend:
             collate = (lambda b: collate_vqa(b, pad_id=0)) if task == "vqa" else (lambda b: collate_text(b, pad_id=0))
         else:
             batches = [pool[k: k + mc.max_batch] for k in range(0, len(pool), mc.max_batch)]
-            collate = mosei_collate_fn
+            collate = collate_img if task == "img_rec" else mosei_collate_fn
         loader = DataLoader(ds, batch_sampler=batches, collate_fn=collate, num_workers=mc.num_workers)
 
         enc = self.model.semantic_encoder
         enc.embedders.to(self.dev)
-        rows = {"x": [], "pad": [], "mod": [], "label": [], "N": [], "W_emb": [], "idx": []}
+        rows = {"x": [], "pad": [], "mod": [], "label": [], "N": [], "W_emb": [], "idx": [], "target": []}
+        rec_blocks = getattr(self.mcfg, "img_rec_vit_layer", 0) or L_BB
         order_iter = iter(batches)
         for bi, batch in enumerate(loader):
             ids = next(order_iter)
@@ -183,7 +191,7 @@ class MoEBackend:
             B = len(ids)
             x, pad, mod = mf.embed(self.model, self.mcfg, task, inp, self.dev)
             mod = mod.to(torch.int8)
-            labels = inp["labels"].long()
+            labels = inp["labels"] if task == "img_rec" else inp["labels"].long()
             for r in range(B):
                 rows["x"].append(x[r].half().cpu())
                 rows["pad"].append(pad[r].bool().cpu())
@@ -194,17 +202,24 @@ class MoEBackend:
                     w = vit_macs() + bert_macs(nv - 196)
                 elif task == "txt_cls":
                     w = bert_macs(nv)
+                elif task == "img_rec":
+                    w = vit_macs(rec_blocks)
                 else:
                     w = mosei_macs(self.mcfg.d_model)
                 rows["W_emb"].append(w)
-                rows["label"].append(int(labels[r]))
+                if task == "img_rec":
+                    rows["target"].append(labels[r].half().cpu())
+                    rows["label"].append(0)
+                else:
+                    rows["label"].append(int(labels[r]))
                 rows["idx"].append(ids[r])
             if bi % 50 == 0:
                 print(f"[moe] cache {task}: batch {bi}/{len(batches)}", file=sys.stderr, flush=True)
         enc.embedders.to("cpu")
         lens = torch.tensor([x.shape[0] for x in rows["x"]])
         offsets = torch.cat([torch.zeros(1, dtype=torch.long), lens.cumsum(0)[:-1]])
-        return {"x": torch.cat(rows["x"]), "pad": torch.cat(rows["pad"]), "mod": torch.cat(rows["mod"]),
+        extra = {"target": torch.stack(rows["target"])} if task == "img_rec" else {}
+        return {**extra, "x": torch.cat(rows["x"]), "pad": torch.cat(rows["pad"]), "mod": torch.cat(rows["mod"]),
                 "len": lens, "off": offsets, "N": torch.tensor(rows["N"], dtype=torch.float64),
                 "W_emb": torch.tensor(rows["W_emb"], dtype=torch.float64),
                 "label": torch.tensor(rows["label"]), "idx": torch.tensor(rows["idx"]),
@@ -264,12 +279,15 @@ class MoEBackend:
         x, pad, mod = self._gather(t, rows)
         feats, ffn = self.encode(t, x, pad, mod, lam)
         score = torch.zeros(len(rows), device=self.dev)
-        labels = self.cache[t]["label"][rows].to(self.dev)
+        if t == "img_rec":
+            labels = self.cache[t]["target"][rows].to(self.dev).float()
+        else:
+            labels = self.cache[t]["label"][rows].to(self.dev)
         snr_lin = 10 ** (snr_dB.float() / 10)
         for jj in j.unique().tolist():
             sel = torch.nonzero(j == jj).squeeze(-1)
             logits = mf.decode(self.model, t, feats[sel], pad[sel], jj, snr_lin[sel])
-            score[sel] = (logits.argmax(-1) == labels[sel]).float()
+            score[sel] = task_score(t, logits, labels[sel])
         return score, ffn
 
     @torch.no_grad()
