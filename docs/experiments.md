@@ -5,6 +5,28 @@ Newest first. One entry per run: date, command/config, checkpoint, log, headline
 The pretraining eval accuracies below are at AWGN, 15 dB, with a random channel width per batch
 (see code_overview.md, Gaps vs spec (b)).
 
+## 2026-12-16: img_rec from ViT block 4, fine-tune (`runs/20261215-2207_ft-imgrec-l4`, tmux `rl-ft-imgrec-l4`)
+- Probe first (`python -m RL.analysis.imgrec_probe`, `runs/analysis/imgrec_probe.json`): reconstruction from frozen ViT
+  features, 4000 train / 1000 test CIFAR-10 images, no MoE, no channel. Test PSNR linear / MLP head: block 2 31.4/37.8,
+  block 4 26.0/31.6, block 6 17.3/25.7, block 8 14.4/22.0, block 12 (used before) 13.0/15.2 dB. The last layer was the limit.
+- From `pretrained/`: `python -u main.py --config configs/smallk_snr10_awgn_imgrec_l4_ft.yaml` (moe_env), seed 2027. Init from
+  moe_smallk_snr10_awgn_imgrec (non-strict: new img_rec projection from ViT block 4 and MLP head 768-1536-768 start fresh),
+  img_rec_loss_weight 10, task probs img_rec/vqa/txt_cls/vid_cls 0.50/0.38/0.05/0.07, 20 x 1000 steps, lr 5e-5 (5% warmup,
+  cosine to 10%), same channel setup (k_j 4/8/16/32, 10 dB AWGN, frozen BERT/ViT). 56.1M trainable. 2 h 10 min on the shared
+  GPU, 8.9 GB with PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True.
+- Log: `pretrained/log/moe_smallk_snr10_awgn_imgrec_l4_ft_20261216_004628.log`.
+- Checkpoint: `pretrained/checkpoints/moe_smallk_snr10_awgn_imgrec_l4_ft_20261216_004648.pth` (+ `.config.json`).
+- Training eval at 10 dB: img_rec PSNR 28.28 dB (was 18.06), VQA 42.58%, SST-2 84.76%, MOSEI 78.15%.
+- `eval_checkpoint --batches 60`, `eval_snr_k_lam.json` in the run folder. img_rec SSIM at -10 / -5 / 0 / 5 / 10 / 20 dB:
+  k4 0.24/0.33/0.48/0.67/0.79/0.86, k8 0.34/0.44/0.59/0.74/0.82/0.87, k16 0.42/0.53/0.67/0.78/0.84/0.87,
+  k32 0.48/0.60/0.72/0.81/0.85/0.87. PSNR at 0 dB: 16.7/20.0/22.8/24.9 dB (k4..k32); at 20 dB 29.7-30.7 dB.
+- VQA 0.43-0.44 from 5 dB up, 0.36-0.41 at 0 dB (k4..k32), 0.24-0.27 at -5. SST-2 0.85 from -5 dB up; at -15 dB k4 0.71,
+  k32 0.84. MOSEI 0.78 from -5 dB up; at -10 dB k4 0.30, k16 0.60, k32 0.74 (0.29 = all negative below).
+- Prices (10 dB, lambda -4 / 0 / +4): img_rec k32 SSIM 0.845/0.852/0.838, VQA k16 0.42/0.44/0.38, SST-2 and MOSEI flat;
+  FFN workload 3.7/2.3/0.9 GMACs.
+- Takeaway: img_rec now has a wide, smooth range that depends on both SNR and k_j, and the larger experts help every task at
+  low SNR. img_rec runs only 4 of the 12 ViT blocks, so its embedder cost is a third of VQA's.
+
 ## 2026-12-15: pretraining from scratch with img_rec added (`runs/20261215-1322_pretrain-smallk-imgrec`, tmux `rl-pretrain-imgrec`)
 - From `pretrained/`: `python -u main.py --config configs/smallk_snr10_awgn_imgrec.yaml` (moe_env), seed 2026. Same setup as
   the 3-task run below (k_j = 4/8/16/32, fixed 10 dB AWGN, frozen BERT/ViT, 60 x 1000 steps) plus img_rec (CIFAR-10).
