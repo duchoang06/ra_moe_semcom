@@ -1,0 +1,1023 @@
+Process ID: 2956901
+--- Config file: configs/smallk_snr10_awgn_imgrec.yaml
+--- Model Configuration:
+  d_model: 768
+  n_layers: 4
+  n_modalities: 3
+  active_modalities: ['text', 'vision', 'audio']
+  multi_task: True
+  task_output_dims: {'img_cls': 10, 'img_rec': None, 'txt_cls': 2, 'txt_rec': 30522, 'vqa': 3129, 'vid_cls': 2}
+  task_query_lens: {'img_cls': 4, 'txt_cls': 4, 'vqa': 4, 'vid_cls': 4, 'img_rec': 196, 'txt_rec': 512}
+  dropout: 0.1
+  channel_router_dims: [8, 16, 32, 64]
+  channel_dims: [8, 16, 32, 64]
+  n_tasks: 4
+  max_seq_len: 512
+  max_pixel_val: 2.0
+  img_size: 224
+  patch_size: 16
+  attn_n_heads: 12
+  attn_head_dim: 64
+  hmoe_expert_hiddens: [256, 512, 1024, 2048]
+  hmoe_topk: 2
+  channel_hidden: 3072
+  transmit_dim: 384
+  n_heads_decoder: 12
+  n_layers_decoder: 8
+  router_entropy_weight: 1.0
+  channel_para_multiply: 2.0
+  se_ffn_lb_weight: 1.0
+  ce_router_lb_weight: 1.0
+  img_rec_loss_weight: 1.0
+  img_cls_loss_weight: 1.0
+  vqa_loss_weight: 1.0
+  txt_rec_loss_weight: 1.0
+  txt_cls_loss_weight: 1.0
+  spc_loss_weight: 1.0
+--- Run Configuration:
+  task_selection: ['img_rec', 'vqa', 'txt_cls', 'vid_cls']
+  sample_task_probs: [0.1226, 0.7524, 0.05, 0.075]
+  train_batch_size: 64
+  test_batch_size: 64
+  steps_per_epoch: 1000
+  eval_steps: 1000
+  eval_batches: 100
+  num_epochs: 60
+  vocab_size: 30522
+  snr_dB: 10.0
+  fading: none
+  rician_k: 3.0
+  channel_curriculum: False
+  freeze_embedders: True
+  seed: 2026
+  eval_every: 5
+  data_dir: /home/necphy/duc_sr/ra_moe_semcom/pretrained/data
+  ckpt_dir: /home/necphy/duc_sr/ra_moe_semcom/pretrained/checkpoints
+  ckpt_name: moe_smallk_snr10_awgn_imgrec
+  interim_ckpt_dir: /home/necphy/duc_sr/ra_moe_semcom/.claude/worktrees/bridge-cse_01FouorvAmXpy7vVqESx69hm/runs/20261215-1322_pretrain-smallk-imgrec/checkpoints
+Loading weights:   0%|          | 0/200 [00:00<?, ?it/s]Loading weights: 100%|██████████| 200/200 [00:00<00:00, 18677.46it/s]
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 14959.79it/s]
+[transformers] [1mBertModel LOAD REPORT[0m from: bert-base-uncased
+Key                                        | Status     |  | 
+-------------------------------------------+------------+--+-
+cls.predictions.bias                       | UNEXPECTED |  | 
+cls.predictions.transform.dense.weight     | UNEXPECTED |  | 
+cls.predictions.transform.LayerNorm.weight | UNEXPECTED |  | 
+cls.seq_relationship.bias                  | UNEXPECTED |  | 
+cls.seq_relationship.weight                | UNEXPECTED |  | 
+cls.predictions.transform.LayerNorm.bias   | UNEXPECTED |  | 
+cls.predictions.transform.dense.bias       | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+Trainable parameters: 53,714,256
+Total parameters: 249,585,744
+
+===== Epoch 1/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 5.00 | BW Penalty: 0.00
+[train] step 0 task=img_rec loss=2.0013 loss_task=0.7843 aux: se_ffn_lb=1.2171
+[train] step 100 task=vqa loss=9.0544 loss_task=7.9784 aux: se_ffn_lb=1.0760
+[train] step 200 task=vid_cls loss=1.6355 loss_task=0.5651 aux: se_ffn_lb=1.0704
+[train] step 300 task=vqa loss=7.2587 loss_task=6.2565 aux: se_ffn_lb=1.0022
+[train] step 400 task=txt_cls loss=1.8054 loss_task=0.8012 aux: se_ffn_lb=1.0042
+[train] step 500 task=vqa loss=6.0894 loss_task=5.0867 aux: se_ffn_lb=1.0028
+[train] step 600 task=vqa loss=6.0709 loss_task=5.0664 aux: se_ffn_lb=1.0045
+[train] step 700 task=vqa loss=6.1912 loss_task=5.1890 aux: se_ffn_lb=1.0021
+[train] step 800 task=vqa loss=5.3611 loss_task=4.3592 aux: se_ffn_lb=1.0019
+[train] step 900 task=vid_cls loss=1.6139 loss_task=0.6124 aux: se_ffn_lb=1.0014
+Elapsed: 0h 8m 24s
+
+===== Epoch 2/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 4.68 | BW Penalty: 0.00
+[train] step 0 task=vqa loss=5.0441 loss_task=4.0361 aux: se_ffn_lb=1.0079
+[train] step 100 task=vqa loss=5.5337 loss_task=4.5304 aux: se_ffn_lb=1.0033
+[train] step 200 task=vqa loss=4.8288 loss_task=3.8272 aux: se_ffn_lb=1.0015
+[train] step 300 task=vqa loss=5.5270 loss_task=4.5250 aux: se_ffn_lb=1.0020
+[train] step 400 task=vqa loss=5.6271 loss_task=4.6177 aux: se_ffn_lb=1.0095
+[train] step 500 task=vqa loss=4.4192 loss_task=3.4177 aux: se_ffn_lb=1.0016
+[train] step 600 task=vqa loss=5.1360 loss_task=4.1298 aux: se_ffn_lb=1.0062
+[train] step 700 task=vqa loss=5.7791 loss_task=4.7744 aux: se_ffn_lb=1.0047
+[train] step 800 task=vqa loss=4.5331 loss_task=3.5228 aux: se_ffn_lb=1.0103
+[train] step 900 task=vid_cls loss=1.6211 loss_task=0.6109 aux: se_ffn_lb=1.0102
+Elapsed: 0h 16m 45s
+
+===== Epoch 3/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 4.38 | BW Penalty: 0.00
+[train] step 0 task=vqa loss=4.1079 loss_task=3.1041 aux: se_ffn_lb=1.0038
+[train] step 100 task=vid_cls loss=1.6283 loss_task=0.6111 aux: se_ffn_lb=1.0172
+[train] step 200 task=vqa loss=4.2030 loss_task=3.1970 aux: se_ffn_lb=1.0060
+[train] step 300 task=vqa loss=4.3426 loss_task=3.3404 aux: se_ffn_lb=1.0022
+[train] step 400 task=vqa loss=4.6403 loss_task=3.6343 aux: se_ffn_lb=1.0061
+[train] step 500 task=img_rec loss=1.2943 loss_task=0.2604 aux: se_ffn_lb=1.0339
+[train] step 600 task=vqa loss=4.3654 loss_task=3.3561 aux: se_ffn_lb=1.0093
+[train] step 700 task=vqa loss=4.9219 loss_task=3.9180 aux: se_ffn_lb=1.0039
+[train] step 800 task=vqa loss=4.7013 loss_task=3.6972 aux: se_ffn_lb=1.0041
+[train] step 900 task=vqa loss=5.0584 loss_task=4.0274 aux: se_ffn_lb=1.0311
+Elapsed: 0h 20m 35s
+
+===== Epoch 4/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 4.10 | BW Penalty: 0.00
+[train] step 0 task=vqa loss=4.2262 loss_task=3.2158 aux: se_ffn_lb=1.0104
+[train] step 100 task=vqa loss=4.5110 loss_task=3.5082 aux: se_ffn_lb=1.0028
+[train] step 200 task=vqa loss=4.1325 loss_task=3.1280 aux: se_ffn_lb=1.0044
+[train] step 300 task=vqa loss=4.6470 loss_task=3.6426 aux: se_ffn_lb=1.0045
+[train] step 400 task=vqa loss=3.8647 loss_task=2.8529 aux: se_ffn_lb=1.0118
+[train] step 500 task=img_rec loss=1.2655 loss_task=0.2348 aux: se_ffn_lb=1.0307
+[train] step 600 task=txt_cls loss=1.6587 loss_task=0.6188 aux: se_ffn_lb=1.0399
+[train] step 700 task=img_rec loss=1.3023 loss_task=0.2552 aux: se_ffn_lb=1.0471
+[train] step 800 task=vqa loss=3.2677 loss_task=2.2634 aux: se_ffn_lb=1.0044
+[train] step 900 task=img_rec loss=1.2756 loss_task=0.2504 aux: se_ffn_lb=1.0252
+Elapsed: 0h 23m 59s
+
+===== Epoch 5/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 3.84 | BW Penalty: 0.00
+[train] step 0 task=vqa loss=3.6665 loss_task=2.6608 aux: se_ffn_lb=1.0057
+[train] step 100 task=vqa loss=3.8700 loss_task=2.8657 aux: se_ffn_lb=1.0043
+[train] step 200 task=vqa loss=3.7883 loss_task=2.7861 aux: se_ffn_lb=1.0022
+[train] step 300 task=vqa loss=4.0459 loss_task=3.0348 aux: se_ffn_lb=1.0111
+[train] step 400 task=vqa loss=3.7550 loss_task=2.7503 aux: se_ffn_lb=1.0047
+[train] step 500 task=vqa loss=4.7944 loss_task=3.7866 aux: se_ffn_lb=1.0078
+[train] step 600 task=vqa loss=4.2506 loss_task=3.2405 aux: se_ffn_lb=1.0101
+[train] step 700 task=vqa loss=4.5700 loss_task=3.5644 aux: se_ffn_lb=1.0056
+[train] step 800 task=vqa loss=4.3302 loss_task=3.3234 aux: se_ffn_lb=1.0067
+[train] step 900 task=vqa loss=4.1207 loss_task=3.1088 aux: se_ffn_lb=1.0119
+Elapsed: 0h 26m 31s
+
+===== Evaluation Results =====
+  [vid_cls] loss = 1.5946, task_loss = 0.5535, Acc = 74.39%
+  [vqa] loss = 4.7203, task_loss = 3.7039, Acc = 28.71%
+  [txt_cls] loss = 1.3479, task_loss = 0.2641, Acc = 54.11%
+  [img_rec] loss = 1.2450, task_loss = 0.2417, PSNR = 12.20 dB
+==============================
+
+Saved interim checkpoint /home/necphy/duc_sr/ra_moe_semcom/.claude/worktrees/bridge-cse_01FouorvAmXpy7vVqESx69hm/runs/20261215-1322_pretrain-smallk-imgrec/checkpoints/moe_smallk_snr10_awgn_imgrec_20261215_134005_ep5.pth
+
+===== Epoch 6/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 3.59 | BW Penalty: 0.00
+[train] step 0 task=vqa loss=4.1499 loss_task=3.1411 aux: se_ffn_lb=1.0087
+[train] step 100 task=vqa loss=3.7463 loss_task=2.7398 aux: se_ffn_lb=1.0065
+[train] step 200 task=vqa loss=3.4800 loss_task=2.4698 aux: se_ffn_lb=1.0102
+[train] step 300 task=img_rec loss=1.2627 loss_task=0.2526 aux: se_ffn_lb=1.0101
+[train] step 400 task=vqa loss=4.0485 loss_task=3.0327 aux: se_ffn_lb=1.0158
+[train] step 500 task=img_rec loss=1.2331 loss_task=0.2206 aux: se_ffn_lb=1.0125
+[train] step 600 task=vqa loss=3.2184 loss_task=2.2105 aux: se_ffn_lb=1.0080
+[train] step 700 task=vqa loss=3.8828 loss_task=2.8782 aux: se_ffn_lb=1.0046
+[train] step 800 task=vqa loss=3.8585 loss_task=2.8526 aux: se_ffn_lb=1.0059
+[train] step 900 task=vqa loss=4.1382 loss_task=3.1311 aux: se_ffn_lb=1.0071
+Elapsed: 0h 32m 54s
+
+===== Epoch 7/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 3.36 | BW Penalty: 0.00
+[train] step 0 task=vqa loss=4.0444 loss_task=3.0366 aux: se_ffn_lb=1.0078
+[train] step 100 task=vqa loss=3.8132 loss_task=2.8069 aux: se_ffn_lb=1.0063
+[train] step 200 task=vqa loss=4.1133 loss_task=3.0823 aux: se_ffn_lb=1.0310
+[train] step 300 task=img_rec loss=1.2607 loss_task=0.2147 aux: se_ffn_lb=1.0460
+[train] step 400 task=vqa loss=4.0295 loss_task=3.0275 aux: se_ffn_lb=1.0020
+[train] step 500 task=vqa loss=3.9428 loss_task=2.9378 aux: se_ffn_lb=1.0050
+[train] step 600 task=vqa loss=3.2754 loss_task=2.2652 aux: se_ffn_lb=1.0103
+[train] step 700 task=vqa loss=4.4110 loss_task=3.4058 aux: se_ffn_lb=1.0052
+[train] step 800 task=vqa loss=3.7916 loss_task=2.7727 aux: se_ffn_lb=1.0189
+[train] step 900 task=vqa loss=4.0187 loss_task=3.0125 aux: se_ffn_lb=1.0062
+Elapsed: 0h 39m 49s
+
+===== Epoch 8/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 3.14 | BW Penalty: 0.00
+[train] step 0 task=vqa loss=3.5855 loss_task=2.5782 aux: se_ffn_lb=1.0074
+[train] step 100 task=img_rec loss=1.1842 loss_task=0.1772 aux: se_ffn_lb=1.0070
+[train] step 200 task=vqa loss=4.2055 loss_task=3.2002 aux: se_ffn_lb=1.0053
+[train] step 300 task=vqa loss=3.6154 loss_task=2.6106 aux: se_ffn_lb=1.0048
+[train] step 400 task=vqa loss=4.6648 loss_task=3.6607 aux: se_ffn_lb=1.0041
+[train] step 500 task=img_rec loss=1.1645 loss_task=0.1576 aux: se_ffn_lb=1.0069
+[train] step 600 task=vqa loss=4.2367 loss_task=3.2314 aux: se_ffn_lb=1.0053
+[train] step 700 task=vid_cls loss=1.3693 loss_task=0.3601 aux: se_ffn_lb=1.0092
+[train] step 800 task=vqa loss=3.6751 loss_task=2.6723 aux: se_ffn_lb=1.0028
+[train] step 900 task=vid_cls loss=1.4848 loss_task=0.4811 aux: se_ffn_lb=1.0036
+Elapsed: 0h 46m 47s
+
+===== Epoch 9/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 2.94 | BW Penalty: 0.00
+[train] step 0 task=vqa loss=4.0319 loss_task=3.0283 aux: se_ffn_lb=1.0036
+[train] step 100 task=vqa loss=4.3445 loss_task=3.3417 aux: se_ffn_lb=1.0028
+[train] step 200 task=vqa loss=3.4873 loss_task=2.4816 aux: se_ffn_lb=1.0058
+[train] step 300 task=vid_cls loss=1.3949 loss_task=0.3960 aux: se_ffn_lb=0.9989
+[train] step 400 task=vqa loss=4.0538 loss_task=3.0457 aux: se_ffn_lb=1.0081
+[train] step 500 task=vqa loss=3.9189 loss_task=2.9159 aux: se_ffn_lb=1.0030
+[train] step 600 task=vqa loss=4.0512 loss_task=3.0463 aux: se_ffn_lb=1.0049
+[train] step 700 task=img_rec loss=1.1343 loss_task=0.1315 aux: se_ffn_lb=1.0028
+[train] step 800 task=vqa loss=3.7128 loss_task=2.7011 aux: se_ffn_lb=1.0117
+[train] step 900 task=vqa loss=4.2409 loss_task=3.2386 aux: se_ffn_lb=1.0023
+Elapsed: 0h 53m 11s
+
+===== Epoch 10/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 2.75 | BW Penalty: 0.00
+[train] step 0 task=vqa loss=3.8378 loss_task=2.8360 aux: se_ffn_lb=1.0018
+[train] step 100 task=vqa loss=3.7784 loss_task=2.7711 aux: se_ffn_lb=1.0073
+[train] step 200 task=vqa loss=3.7141 loss_task=2.7093 aux: se_ffn_lb=1.0047
+[train] step 300 task=vqa loss=4.3117 loss_task=3.3079 aux: se_ffn_lb=1.0038
+[train] step 400 task=img_rec loss=1.1422 loss_task=0.1328 aux: se_ffn_lb=1.0094
+[train] step 500 task=img_rec loss=1.1411 loss_task=0.1372 aux: se_ffn_lb=1.0039
+[train] step 600 task=vqa loss=4.3488 loss_task=3.3462 aux: se_ffn_lb=1.0026
+[train] step 700 task=vqa loss=3.9538 loss_task=2.9470 aux: se_ffn_lb=1.0068
+[train] step 800 task=img_rec loss=1.1435 loss_task=0.1228 aux: se_ffn_lb=1.0207
+[train] step 900 task=vqa loss=3.6150 loss_task=2.6103 aux: se_ffn_lb=1.0047
+Elapsed: 1h 1m 2s
+
+===== Evaluation Results =====
+  [vid_cls] loss = 1.4561, task_loss = 0.4526, Acc = 79.88%
+  [img_rec] loss = 1.1447, task_loss = 0.1264, PSNR = 15.01 dB
+  [txt_cls] loss = 1.4778, task_loss = 0.4427, Acc = 78.25%
+  [vqa] loss = 4.3346, task_loss = 3.3254, Acc = 32.14%
+==============================
+
+Saved interim checkpoint /home/necphy/duc_sr/ra_moe_semcom/.claude/worktrees/bridge-cse_01FouorvAmXpy7vVqESx69hm/runs/20261215-1322_pretrain-smallk-imgrec/checkpoints/moe_smallk_snr10_awgn_imgrec_20261215_134005_ep10.pth
+
+===== Epoch 11/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 2.58 | BW Penalty: 0.00
+[train] step 0 task=vqa loss=4.6023 loss_task=3.6006 aux: se_ffn_lb=1.0017
+[train] step 100 task=vqa loss=4.1502 loss_task=3.1496 aux: se_ffn_lb=1.0007
+[train] step 200 task=vqa loss=3.5730 loss_task=2.5698 aux: se_ffn_lb=1.0031
+[train] step 300 task=vqa loss=4.0449 loss_task=3.0403 aux: se_ffn_lb=1.0046
+[train] step 400 task=vqa loss=4.3202 loss_task=3.3142 aux: se_ffn_lb=1.0060
+[train] step 500 task=txt_cls loss=1.5767 loss_task=0.5688 aux: se_ffn_lb=1.0079
+[train] step 600 task=img_rec loss=1.1214 loss_task=0.1183 aux: se_ffn_lb=1.0031
+[train] step 700 task=vqa loss=3.6612 loss_task=2.6603 aux: se_ffn_lb=1.0009
+[train] step 800 task=img_rec loss=1.2130 loss_task=0.1882 aux: se_ffn_lb=1.0248
+[train] step 900 task=vqa loss=3.4364 loss_task=2.4346 aux: se_ffn_lb=1.0018
+Elapsed: 1h 8m 21s
+
+===== Epoch 12/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 2.41 | BW Penalty: 0.02
+[train] step 0 task=vqa loss=3.8585 loss_task=2.8526 aux: se_ffn_lb=1.0060
+[train] step 100 task=img_rec loss=1.1204 loss_task=0.1112 aux: se_ffn_lb=1.0093
+[train] step 200 task=vqa loss=3.7247 loss_task=2.7219 aux: se_ffn_lb=1.0028
+[train] step 300 task=vqa loss=3.5794 loss_task=2.5744 aux: se_ffn_lb=1.0049
+[train] step 400 task=vqa loss=4.1792 loss_task=3.1770 aux: se_ffn_lb=1.0022
+[train] step 500 task=vqa loss=3.9465 loss_task=2.9438 aux: se_ffn_lb=1.0027
+[train] step 600 task=vqa loss=3.3958 loss_task=2.3887 aux: se_ffn_lb=1.0072
+[train] step 700 task=vqa loss=3.5464 loss_task=2.5427 aux: se_ffn_lb=1.0037
+[train] step 800 task=vqa loss=3.5909 loss_task=2.5866 aux: se_ffn_lb=1.0044
+[train] step 900 task=vqa loss=4.0737 loss_task=3.0698 aux: se_ffn_lb=1.0039
+Elapsed: 1h 11m 52s
+
+===== Epoch 13/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 2.26 | BW Penalty: 0.04
+[train] step 0 task=vqa loss=3.6126 loss_task=2.6104 aux: se_ffn_lb=1.0023
+[train] step 100 task=vqa loss=3.5252 loss_task=2.5236 aux: se_ffn_lb=1.0016
+[train] step 200 task=img_rec loss=1.1127 loss_task=0.1116 aux: se_ffn_lb=1.0011
+[train] step 300 task=img_rec loss=1.1258 loss_task=0.1184 aux: se_ffn_lb=1.0074
+[train] step 400 task=vqa loss=3.1929 loss_task=2.1893 aux: se_ffn_lb=1.0036
+[train] step 500 task=vqa loss=3.7316 loss_task=2.7289 aux: se_ffn_lb=1.0027
+[train] step 600 task=vqa loss=4.0139 loss_task=3.0123 aux: se_ffn_lb=1.0016
+[train] step 700 task=vqa loss=4.1500 loss_task=3.1452 aux: se_ffn_lb=1.0048
+[train] step 800 task=vqa loss=3.6439 loss_task=2.6372 aux: se_ffn_lb=1.0066
+[train] step 900 task=vid_cls loss=1.3684 loss_task=0.3672 aux: se_ffn_lb=1.0012
+Elapsed: 1h 16m 39s
+
+===== Epoch 14/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 2.11 | BW Penalty: 0.06
+[train] step 0 task=vqa loss=3.7199 loss_task=2.7145 aux: se_ffn_lb=1.0054
+[train] step 100 task=vqa loss=4.0075 loss_task=3.0013 aux: se_ffn_lb=1.0062
+[train] step 200 task=vqa loss=3.3887 loss_task=2.3857 aux: se_ffn_lb=1.0029
+[train] step 300 task=vqa loss=3.1342 loss_task=2.1290 aux: se_ffn_lb=1.0052
+[train] step 400 task=vqa loss=3.7721 loss_task=2.7650 aux: se_ffn_lb=1.0071
+[train] step 500 task=vqa loss=3.7833 loss_task=2.7795 aux: se_ffn_lb=1.0039
+[train] step 600 task=vqa loss=3.9359 loss_task=2.9323 aux: se_ffn_lb=1.0036
+[train] step 700 task=vqa loss=3.5408 loss_task=2.5389 aux: se_ffn_lb=1.0019
+[train] step 800 task=vqa loss=4.4665 loss_task=3.4664 aux: se_ffn_lb=1.0001
+[train] step 900 task=vqa loss=3.6431 loss_task=2.6389 aux: se_ffn_lb=1.0042
+Elapsed: 1h 21m 25s
+
+===== Epoch 15/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 1.98 | BW Penalty: 0.08
+[train] step 0 task=img_rec loss=1.1728 loss_task=0.1335 aux: se_ffn_lb=1.0393
+[train] step 100 task=vqa loss=3.9468 loss_task=2.9453 aux: se_ffn_lb=1.0015
+[train] step 200 task=vqa loss=3.4357 loss_task=2.4280 aux: se_ffn_lb=1.0077
+[train] step 300 task=img_rec loss=1.1105 loss_task=0.1075 aux: se_ffn_lb=1.0030
+[train] step 400 task=vqa loss=3.2163 loss_task=2.2149 aux: se_ffn_lb=1.0015
+[train] step 500 task=img_rec loss=1.1419 loss_task=0.1266 aux: se_ffn_lb=1.0152
+[train] step 600 task=vqa loss=3.5378 loss_task=2.5324 aux: se_ffn_lb=1.0054
+[train] step 700 task=vqa loss=3.9045 loss_task=2.8997 aux: se_ffn_lb=1.0049
+[train] step 800 task=vqa loss=3.4802 loss_task=2.4786 aux: se_ffn_lb=1.0016
+[train] step 900 task=vqa loss=3.6885 loss_task=2.6867 aux: se_ffn_lb=1.0017
+Elapsed: 1h 26m 37s
+
+===== Evaluation Results =====
+  [txt_cls] loss = 1.4118, task_loss = 0.3965, Acc = 80.50%
+  [img_rec] loss = 1.1054, task_loss = 0.1013, PSNR = 15.98 dB
+  [vid_cls] loss = 1.4431, task_loss = 0.4405, Acc = 78.88%
+  [vqa] loss = 4.1338, task_loss = 3.1215, Acc = 34.49%
+==============================
+
+Saved interim checkpoint /home/necphy/duc_sr/ra_moe_semcom/.claude/worktrees/bridge-cse_01FouorvAmXpy7vVqESx69hm/runs/20261215-1322_pretrain-smallk-imgrec/checkpoints/moe_smallk_snr10_awgn_imgrec_20261215_134005_ep15.pth
+
+===== Epoch 16/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 1.85 | BW Penalty: 0.10
+[train] step 0 task=vqa loss=3.8567 loss_task=2.8480 aux: se_ffn_lb=1.0087
+[train] step 100 task=img_rec loss=1.1022 loss_task=0.0998 aux: se_ffn_lb=1.0024
+[train] step 200 task=img_rec loss=1.1099 loss_task=0.0991 aux: se_ffn_lb=1.0107
+[train] step 300 task=img_rec loss=1.1011 loss_task=0.0989 aux: se_ffn_lb=1.0022
+[train] step 400 task=vqa loss=3.3822 loss_task=2.3784 aux: se_ffn_lb=1.0038
+[train] step 500 task=vqa loss=3.8785 loss_task=2.8787 aux: se_ffn_lb=0.9998
+[train] step 600 task=vqa loss=3.1596 loss_task=2.1594 aux: se_ffn_lb=1.0001
+[train] step 700 task=vqa loss=3.7197 loss_task=2.7162 aux: se_ffn_lb=1.0034
+[train] step 800 task=vqa loss=3.6045 loss_task=2.5971 aux: se_ffn_lb=1.0074
+[train] step 900 task=vqa loss=3.1402 loss_task=2.1400 aux: se_ffn_lb=1.0003
+Elapsed: 1h 38m 0s
+
+===== Epoch 17/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 1.73 | BW Penalty: 0.12
+[train] step 0 task=vid_cls loss=1.9524 loss_task=0.9255 aux: se_ffn_lb=1.0268
+[train] step 100 task=vqa loss=4.3059 loss_task=3.3041 aux: se_ffn_lb=1.0019
+[train] step 200 task=vqa loss=3.3336 loss_task=2.3309 aux: se_ffn_lb=1.0026
+[train] step 300 task=vqa loss=3.4500 loss_task=2.4486 aux: se_ffn_lb=1.0014
+[train] step 400 task=vqa loss=3.3336 loss_task=2.3309 aux: se_ffn_lb=1.0027
+[train] step 500 task=txt_cls loss=1.5149 loss_task=0.4832 aux: se_ffn_lb=1.0317
+[train] step 600 task=vqa loss=3.2005 loss_task=2.1948 aux: se_ffn_lb=1.0056
+[train] step 700 task=vqa loss=4.2009 loss_task=3.1976 aux: se_ffn_lb=1.0033
+[train] step 800 task=vqa loss=3.1959 loss_task=2.1882 aux: se_ffn_lb=1.0076
+[train] step 900 task=vqa loss=3.6901 loss_task=2.6874 aux: se_ffn_lb=1.0027
+Elapsed: 1h 44m 27s
+
+===== Epoch 18/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 1.62 | BW Penalty: 0.14
+[train] step 0 task=vqa loss=3.4307 loss_task=2.4284 aux: se_ffn_lb=1.0023
+[train] step 100 task=vqa loss=3.4923 loss_task=2.4870 aux: se_ffn_lb=1.0052
+[train] step 200 task=vid_cls loss=1.2879 loss_task=0.2823 aux: se_ffn_lb=1.0056
+[train] step 300 task=vid_cls loss=1.4164 loss_task=0.4030 aux: se_ffn_lb=1.0135
+[train] step 400 task=vqa loss=3.5503 loss_task=2.5442 aux: se_ffn_lb=1.0061
+[train] step 500 task=vqa loss=3.9811 loss_task=2.9750 aux: se_ffn_lb=1.0062
+[train] step 600 task=vqa loss=3.7553 loss_task=2.7534 aux: se_ffn_lb=1.0020
+[train] step 700 task=vid_cls loss=1.3664 loss_task=0.3741 aux: se_ffn_lb=0.9923
+[train] step 800 task=vid_cls loss=1.4444 loss_task=0.4294 aux: se_ffn_lb=1.0150
+[train] step 900 task=vqa loss=4.0906 loss_task=3.0889 aux: se_ffn_lb=1.0017
+Elapsed: 1h 51m 47s
+
+===== Epoch 19/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 1.52 | BW Penalty: 0.16
+[train] step 0 task=vqa loss=3.4757 loss_task=2.4724 aux: se_ffn_lb=1.0032
+[train] step 100 task=vqa loss=4.2541 loss_task=3.2507 aux: se_ffn_lb=1.0034
+[train] step 200 task=vqa loss=3.1434 loss_task=2.1352 aux: se_ffn_lb=1.0082
+[train] step 300 task=img_rec loss=1.1019 loss_task=0.0929 aux: se_ffn_lb=1.0090
+[train] step 400 task=vqa loss=3.7936 loss_task=2.7880 aux: se_ffn_lb=1.0056
+[train] step 500 task=img_rec loss=1.0875 loss_task=0.0860 aux: se_ffn_lb=1.0015
+[train] step 600 task=vqa loss=3.8311 loss_task=2.8252 aux: se_ffn_lb=1.0059
+[train] step 700 task=vqa loss=3.2515 loss_task=2.2502 aux: se_ffn_lb=1.0013
+[train] step 800 task=vqa loss=3.3177 loss_task=2.3160 aux: se_ffn_lb=1.0017
+[train] step 900 task=img_rec loss=1.0912 loss_task=0.0854 aux: se_ffn_lb=1.0058
+Elapsed: 1h 58m 54s
+
+===== Epoch 20/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 1.42 | BW Penalty: 0.18
+[train] step 0 task=img_rec loss=1.0992 loss_task=0.0953 aux: se_ffn_lb=1.0039
+[train] step 100 task=vqa loss=3.2676 loss_task=2.2666 aux: se_ffn_lb=1.0010
+[train] step 200 task=img_rec loss=1.0947 loss_task=0.0954 aux: se_ffn_lb=0.9993
+[train] step 300 task=vqa loss=3.5575 loss_task=2.5551 aux: se_ffn_lb=1.0024
+[train] step 400 task=vqa loss=2.9145 loss_task=1.9108 aux: se_ffn_lb=1.0038
+[train] step 500 task=vqa loss=3.4659 loss_task=2.4630 aux: se_ffn_lb=1.0029
+[train] step 600 task=img_rec loss=1.0935 loss_task=0.0882 aux: se_ffn_lb=1.0053
+[train] step 700 task=vqa loss=3.0425 loss_task=2.0402 aux: se_ffn_lb=1.0023
+[train] step 800 task=vid_cls loss=1.3835 loss_task=0.3859 aux: se_ffn_lb=0.9976
+[train] step 900 task=vqa loss=3.8615 loss_task=2.8569 aux: se_ffn_lb=1.0046
+Elapsed: 2h 5m 37s
+
+===== Evaluation Results =====
+  [txt_cls] loss = 1.5757, task_loss = 0.5448, Acc = 80.45%
+  [img_rec] loss = 1.0935, task_loss = 0.0908, PSNR = 16.45 dB
+  [vid_cls] loss = 1.4517, task_loss = 0.4425, Acc = 79.06%
+  [vqa] loss = 4.1158, task_loss = 3.1070, Acc = 35.64%
+==============================
+
+Saved interim checkpoint /home/necphy/duc_sr/ra_moe_semcom/.claude/worktrees/bridge-cse_01FouorvAmXpy7vVqESx69hm/runs/20261215-1322_pretrain-smallk-imgrec/checkpoints/moe_smallk_snr10_awgn_imgrec_20261215_134005_ep20.pth
+
+===== Epoch 21/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 1.33 | BW Penalty: 0.20
+[train] step 0 task=vqa loss=3.4633 loss_task=2.4613 aux: se_ffn_lb=1.0019
+[train] step 100 task=vqa loss=3.5719 loss_task=2.5634 aux: se_ffn_lb=1.0085
+[train] step 200 task=vqa loss=3.9756 loss_task=2.9751 aux: se_ffn_lb=1.0005
+[train] step 300 task=vqa loss=4.5819 loss_task=3.5816 aux: se_ffn_lb=1.0002
+[train] step 400 task=img_rec loss=1.0899 loss_task=0.0891 aux: se_ffn_lb=1.0008
+[train] step 500 task=vid_cls loss=1.3006 loss_task=0.3040 aux: se_ffn_lb=0.9966
+[train] step 600 task=img_rec loss=1.0983 loss_task=0.0937 aux: se_ffn_lb=1.0046
+[train] step 700 task=vqa loss=4.0338 loss_task=3.0305 aux: se_ffn_lb=1.0034
+[train] step 800 task=vqa loss=3.0151 loss_task=2.0119 aux: se_ffn_lb=1.0032
+[train] step 900 task=vqa loss=3.6454 loss_task=2.6440 aux: se_ffn_lb=1.0014
+Elapsed: 2h 20m 50s
+
+===== Epoch 22/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 1.24 | BW Penalty: 0.22
+[train] step 0 task=vid_cls loss=1.1870 loss_task=0.1938 aux: se_ffn_lb=0.9932
+[train] step 100 task=vqa loss=3.9976 loss_task=2.9945 aux: se_ffn_lb=1.0031
+[train] step 200 task=vqa loss=3.4920 loss_task=2.4885 aux: se_ffn_lb=1.0035
+[train] step 300 task=vid_cls loss=1.2551 loss_task=0.2601 aux: se_ffn_lb=0.9950
+[train] step 400 task=img_rec loss=1.0920 loss_task=0.0885 aux: se_ffn_lb=1.0035
+[train] step 500 task=vqa loss=2.9572 loss_task=1.9520 aux: se_ffn_lb=1.0052
+[train] step 600 task=vqa loss=3.5839 loss_task=2.5790 aux: se_ffn_lb=1.0049
+[train] step 700 task=txt_cls loss=1.4781 loss_task=0.4731 aux: se_ffn_lb=1.0050
+[train] step 800 task=vqa loss=3.4696 loss_task=2.4674 aux: se_ffn_lb=1.0021
+[train] step 900 task=vqa loss=3.4970 loss_task=2.4952 aux: se_ffn_lb=1.0018
+Elapsed: 2h 31m 9s
+
+===== Epoch 23/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 1.16 | BW Penalty: 0.24
+[train] step 0 task=vqa loss=3.4791 loss_task=2.4754 aux: se_ffn_lb=1.0037
+[train] step 100 task=vqa loss=3.4809 loss_task=2.4770 aux: se_ffn_lb=1.0039
+[train] step 200 task=vqa loss=4.1927 loss_task=3.1874 aux: se_ffn_lb=1.0053
+[train] step 300 task=img_rec loss=1.0985 loss_task=0.0908 aux: se_ffn_lb=1.0077
+[train] step 400 task=vqa loss=4.1151 loss_task=3.1093 aux: se_ffn_lb=1.0058
+[train] step 500 task=vqa loss=3.3488 loss_task=2.3410 aux: se_ffn_lb=1.0078
+[train] step 600 task=vqa loss=3.8663 loss_task=2.8591 aux: se_ffn_lb=1.0072
+[train] step 700 task=vqa loss=4.3037 loss_task=3.3001 aux: se_ffn_lb=1.0036
+[train] step 800 task=vqa loss=2.9456 loss_task=1.9411 aux: se_ffn_lb=1.0045
+[train] step 900 task=vid_cls loss=1.2642 loss_task=0.2628 aux: se_ffn_lb=1.0014
+Elapsed: 2h 41m 20s
+
+===== Epoch 24/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 1.09 | BW Penalty: 0.26
+[train] step 0 task=img_rec loss=1.0993 loss_task=0.0946 aux: se_ffn_lb=1.0047
+[train] step 100 task=vqa loss=3.4713 loss_task=2.4659 aux: se_ffn_lb=1.0054
+[train] step 200 task=txt_cls loss=1.5027 loss_task=0.4942 aux: se_ffn_lb=1.0085
+[train] step 300 task=vqa loss=3.2607 loss_task=2.2578 aux: se_ffn_lb=1.0029
+[train] step 400 task=txt_cls loss=1.5811 loss_task=0.5638 aux: se_ffn_lb=1.0174
+[train] step 500 task=vqa loss=3.3037 loss_task=2.3029 aux: se_ffn_lb=1.0008
+[train] step 600 task=vqa loss=3.2969 loss_task=2.2931 aux: se_ffn_lb=1.0038
+[train] step 700 task=vqa loss=3.1365 loss_task=2.1327 aux: se_ffn_lb=1.0038
+[train] step 800 task=vqa loss=3.6210 loss_task=2.6199 aux: se_ffn_lb=1.0012
+[train] step 900 task=vid_cls loss=1.4155 loss_task=0.4107 aux: se_ffn_lb=1.0048
+Elapsed: 2h 51m 38s
+
+===== Epoch 25/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 1.02 | BW Penalty: 0.28
+[train] step 0 task=vqa loss=4.2928 loss_task=3.2901 aux: se_ffn_lb=1.0027
+[train] step 100 task=vid_cls loss=1.4263 loss_task=0.4170 aux: se_ffn_lb=1.0093
+[train] step 200 task=vqa loss=3.2501 loss_task=2.2459 aux: se_ffn_lb=1.0042
+[train] step 300 task=vqa loss=4.2287 loss_task=3.2204 aux: se_ffn_lb=1.0083
+[train] step 400 task=vqa loss=3.0667 loss_task=2.0628 aux: se_ffn_lb=1.0040
+[train] step 500 task=vqa loss=4.3939 loss_task=3.3905 aux: se_ffn_lb=1.0035
+[train] step 600 task=vqa loss=3.2243 loss_task=2.2237 aux: se_ffn_lb=1.0006
+[train] step 700 task=vid_cls loss=1.2127 loss_task=0.2170 aux: se_ffn_lb=0.9956
+[train] step 800 task=vqa loss=3.4225 loss_task=2.4230 aux: se_ffn_lb=0.9995
+[train] step 900 task=vqa loss=3.3251 loss_task=2.3236 aux: se_ffn_lb=1.0015
+Elapsed: 3h 1m 53s
+
+===== Evaluation Results =====
+  [vid_cls] loss = 1.4647, task_loss = 0.4614, Acc = 79.90%
+  [txt_cls] loss = 1.3947, task_loss = 0.3513, Acc = 82.29%
+  [vqa] loss = 4.0742, task_loss = 3.0668, Acc = 36.43%
+  [img_rec] loss = 1.0831, task_loss = 0.0816, PSNR = 16.91 dB
+==============================
+
+Saved interim checkpoint /home/necphy/duc_sr/ra_moe_semcom/.claude/worktrees/bridge-cse_01FouorvAmXpy7vVqESx69hm/runs/20261215-1322_pretrain-smallk-imgrec/checkpoints/moe_smallk_snr10_awgn_imgrec_20261215_134005_ep25.pth
+
+===== Epoch 26/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 0.95 | BW Penalty: 0.30
+[train] step 0 task=vqa loss=3.5488 loss_task=2.5479 aux: se_ffn_lb=1.0009
+[train] step 100 task=img_rec loss=1.0815 loss_task=0.0719 aux: se_ffn_lb=1.0096
+[train] step 200 task=vqa loss=3.8151 loss_task=2.8093 aux: se_ffn_lb=1.0058
+[train] step 300 task=vqa loss=3.5822 loss_task=2.5778 aux: se_ffn_lb=1.0044
+[train] step 400 task=vqa loss=3.2737 loss_task=2.2671 aux: se_ffn_lb=1.0065
+[train] step 500 task=vqa loss=3.7980 loss_task=2.7959 aux: se_ffn_lb=1.0021
+[train] step 600 task=vqa loss=3.6102 loss_task=2.6051 aux: se_ffn_lb=1.0051
+[train] step 700 task=vqa loss=2.6755 loss_task=1.6748 aux: se_ffn_lb=1.0006
+[train] step 800 task=vqa loss=4.2516 loss_task=3.2441 aux: se_ffn_lb=1.0075
+[train] step 900 task=vqa loss=3.8313 loss_task=2.8291 aux: se_ffn_lb=1.0023
+Elapsed: 3h 18m 17s
+
+===== Epoch 27/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 0.89 | BW Penalty: 0.32
+[train] step 0 task=vqa loss=3.5562 loss_task=2.5557 aux: se_ffn_lb=1.0004
+[train] step 100 task=vqa loss=4.0841 loss_task=3.0802 aux: se_ffn_lb=1.0039
+[train] step 200 task=vqa loss=3.4261 loss_task=2.4245 aux: se_ffn_lb=1.0017
+[train] step 300 task=txt_cls loss=1.6400 loss_task=0.6264 aux: se_ffn_lb=1.0137
+[train] step 400 task=vqa loss=3.8785 loss_task=2.8738 aux: se_ffn_lb=1.0046
+[train] step 500 task=vqa loss=3.6163 loss_task=2.6117 aux: se_ffn_lb=1.0046
+[train] step 600 task=vqa loss=3.9561 loss_task=2.9464 aux: se_ffn_lb=1.0097
+[train] step 700 task=vqa loss=4.1173 loss_task=3.1158 aux: se_ffn_lb=1.0016
+[train] step 800 task=txt_cls loss=1.5202 loss_task=0.5084 aux: se_ffn_lb=1.0118
+[train] step 900 task=vqa loss=3.4549 loss_task=2.4489 aux: se_ffn_lb=1.0060
+Elapsed: 3h 28m 33s
+
+===== Epoch 28/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 0.83 | BW Penalty: 0.34
+[train] step 0 task=vqa loss=3.6266 loss_task=2.6248 aux: se_ffn_lb=1.0019
+[train] step 100 task=vqa loss=3.6012 loss_task=2.5984 aux: se_ffn_lb=1.0028
+[train] step 200 task=vqa loss=3.3817 loss_task=2.3756 aux: se_ffn_lb=1.0062
+[train] step 300 task=vqa loss=3.1061 loss_task=2.1007 aux: se_ffn_lb=1.0055
+[train] step 400 task=vqa loss=3.7879 loss_task=2.7859 aux: se_ffn_lb=1.0020
+[train] step 500 task=vqa loss=3.4441 loss_task=2.4403 aux: se_ffn_lb=1.0038
+[train] step 600 task=txt_cls loss=1.4731 loss_task=0.4641 aux: se_ffn_lb=1.0090
+[train] step 700 task=vid_cls loss=1.2191 loss_task=0.2184 aux: se_ffn_lb=1.0008
+[train] step 800 task=vqa loss=3.4422 loss_task=2.4416 aux: se_ffn_lb=1.0006
+[train] step 900 task=vqa loss=3.4447 loss_task=2.4431 aux: se_ffn_lb=1.0016
+Elapsed: 3h 37m 58s
+
+===== Epoch 29/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 0.78 | BW Penalty: 0.36
+[train] step 0 task=vqa loss=3.5674 loss_task=2.5604 aux: se_ffn_lb=1.0070
+[train] step 100 task=vqa loss=3.6723 loss_task=2.6710 aux: se_ffn_lb=1.0013
+[train] step 200 task=img_rec loss=1.0827 loss_task=0.0804 aux: se_ffn_lb=1.0023
+[train] step 300 task=vqa loss=3.7012 loss_task=2.6967 aux: se_ffn_lb=1.0044
+[train] step 400 task=vqa loss=3.1867 loss_task=2.1811 aux: se_ffn_lb=1.0056
+[train] step 500 task=vid_cls loss=1.3231 loss_task=0.3196 aux: se_ffn_lb=1.0036
+[train] step 600 task=vqa loss=3.0184 loss_task=2.0129 aux: se_ffn_lb=1.0055
+[train] step 700 task=vqa loss=3.5116 loss_task=2.5084 aux: se_ffn_lb=1.0032
+[train] step 800 task=vqa loss=4.2494 loss_task=3.2453 aux: se_ffn_lb=1.0042
+[train] step 900 task=vqa loss=3.9728 loss_task=2.9703 aux: se_ffn_lb=1.0025
+Elapsed: 3h 46m 41s
+
+===== Epoch 30/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 0.73 | BW Penalty: 0.38
+[train] step 0 task=vqa loss=3.4286 loss_task=2.4222 aux: se_ffn_lb=1.0064
+[train] step 100 task=vqa loss=3.6449 loss_task=2.6389 aux: se_ffn_lb=1.0060
+[train] step 200 task=vqa loss=3.2905 loss_task=2.2889 aux: se_ffn_lb=1.0016
+[train] step 300 task=img_rec loss=1.0851 loss_task=0.0824 aux: se_ffn_lb=1.0027
+[train] step 400 task=vid_cls loss=1.3187 loss_task=0.3198 aux: se_ffn_lb=0.9989
+[train] step 500 task=vqa loss=3.5437 loss_task=2.5390 aux: se_ffn_lb=1.0047
+[train] step 600 task=vid_cls loss=1.2540 loss_task=0.2554 aux: se_ffn_lb=0.9987
+[train] step 700 task=vqa loss=3.0420 loss_task=2.0375 aux: se_ffn_lb=1.0045
+[train] step 800 task=img_rec loss=1.0794 loss_task=0.0750 aux: se_ffn_lb=1.0044
+[train] step 900 task=vid_cls loss=1.2528 loss_task=0.2521 aux: se_ffn_lb=1.0007
+Elapsed: 3h 56m 8s
+
+===== Evaluation Results =====
+  [vqa] loss = 4.0290, task_loss = 3.0192, Acc = 37.17%
+  [vid_cls] loss = 1.5113, task_loss = 0.5098, Acc = 77.97%
+  [txt_cls] loss = 1.3558, task_loss = 0.3232, Acc = 82.25%
+  [img_rec] loss = 1.0789, task_loss = 0.0758, PSNR = 17.23 dB
+==============================
+
+Saved interim checkpoint /home/necphy/duc_sr/ra_moe_semcom/.claude/worktrees/bridge-cse_01FouorvAmXpy7vVqESx69hm/runs/20261215-1322_pretrain-smallk-imgrec/checkpoints/moe_smallk_snr10_awgn_imgrec_20261215_134005_ep30.pth
+
+===== Epoch 31/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 0.68 | BW Penalty: 0.40
+[train] step 0 task=vqa loss=3.4472 loss_task=2.4441 aux: se_ffn_lb=1.0031
+[train] step 100 task=vqa loss=3.5076 loss_task=2.5075 aux: se_ffn_lb=1.0001
+[train] step 200 task=vqa loss=3.4542 loss_task=2.4513 aux: se_ffn_lb=1.0029
+[train] step 300 task=vqa loss=3.8176 loss_task=2.8095 aux: se_ffn_lb=1.0081
+[train] step 400 task=txt_cls loss=1.5164 loss_task=0.4873 aux: se_ffn_lb=1.0292
+[train] step 500 task=vqa loss=3.7811 loss_task=2.7812 aux: se_ffn_lb=0.9999
+[train] step 600 task=vqa loss=3.6880 loss_task=2.6862 aux: se_ffn_lb=1.0018
+[train] step 700 task=vqa loss=3.1054 loss_task=2.1020 aux: se_ffn_lb=1.0034
+[train] step 800 task=img_rec loss=1.0797 loss_task=0.0785 aux: se_ffn_lb=1.0013
+[train] step 900 task=vqa loss=3.1310 loss_task=2.1235 aux: se_ffn_lb=1.0075
+Elapsed: 4h 12m 9s
+
+===== Epoch 32/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 0.64 | BW Penalty: 0.42
+[train] step 0 task=vqa loss=3.2481 loss_task=2.2442 aux: se_ffn_lb=1.0039
+[train] step 100 task=vqa loss=4.0541 loss_task=3.0531 aux: se_ffn_lb=1.0010
+[train] step 200 task=vqa loss=3.3497 loss_task=2.3439 aux: se_ffn_lb=1.0059
+[train] step 300 task=vqa loss=3.5730 loss_task=2.5722 aux: se_ffn_lb=1.0008
+[train] step 400 task=vid_cls loss=1.3256 loss_task=0.3222 aux: se_ffn_lb=1.0034
+[train] step 500 task=vqa loss=3.3440 loss_task=2.3416 aux: se_ffn_lb=1.0024
+[train] step 600 task=vqa loss=3.9330 loss_task=2.9299 aux: se_ffn_lb=1.0030
+[train] step 700 task=vqa loss=3.7652 loss_task=2.7607 aux: se_ffn_lb=1.0045
+[train] step 800 task=vqa loss=3.9915 loss_task=2.9876 aux: se_ffn_lb=1.0039
+[train] step 900 task=vqa loss=3.6039 loss_task=2.6006 aux: se_ffn_lb=1.0033
+Elapsed: 4h 22m 34s
+
+===== Epoch 33/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 0.60 | BW Penalty: 0.44
+[train] step 0 task=vqa loss=3.4929 loss_task=2.4884 aux: se_ffn_lb=1.0045
+[train] step 100 task=vqa loss=3.2038 loss_task=2.1998 aux: se_ffn_lb=1.0040
+[train] step 200 task=vqa loss=3.4980 loss_task=2.4960 aux: se_ffn_lb=1.0020
+[train] step 300 task=img_rec loss=1.0767 loss_task=0.0724 aux: se_ffn_lb=1.0042
+[train] step 400 task=vqa loss=4.0578 loss_task=3.0567 aux: se_ffn_lb=1.0011
+[train] step 500 task=vqa loss=3.6151 loss_task=2.6122 aux: se_ffn_lb=1.0029
+[train] step 600 task=vqa loss=4.0789 loss_task=3.0767 aux: se_ffn_lb=1.0022
+[train] step 700 task=vqa loss=3.2921 loss_task=2.2886 aux: se_ffn_lb=1.0035
+[train] step 800 task=img_rec loss=1.0647 loss_task=0.0622 aux: se_ffn_lb=1.0025
+[train] step 900 task=img_rec loss=1.0702 loss_task=0.0688 aux: se_ffn_lb=1.0013
+Elapsed: 4h 33m 4s
+
+===== Epoch 34/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 0.56 | BW Penalty: 0.46
+[train] step 0 task=vqa loss=3.7444 loss_task=2.7414 aux: se_ffn_lb=1.0030
+[train] step 100 task=vqa loss=3.2814 loss_task=2.2801 aux: se_ffn_lb=1.0013
+[train] step 200 task=vqa loss=3.1703 loss_task=2.1601 aux: se_ffn_lb=1.0102
+[train] step 300 task=vqa loss=3.4583 loss_task=2.4542 aux: se_ffn_lb=1.0041
+[train] step 400 task=vqa loss=2.9298 loss_task=1.9292 aux: se_ffn_lb=1.0006
+[train] step 500 task=img_rec loss=1.0672 loss_task=0.0689 aux: se_ffn_lb=0.9984
+[train] step 600 task=vid_cls loss=1.2023 loss_task=0.1972 aux: se_ffn_lb=1.0051
+[train] step 700 task=vqa loss=2.9846 loss_task=1.9810 aux: se_ffn_lb=1.0036
+[train] step 800 task=vqa loss=3.3692 loss_task=2.3673 aux: se_ffn_lb=1.0019
+[train] step 900 task=vqa loss=3.4257 loss_task=2.4224 aux: se_ffn_lb=1.0033
+Elapsed: 4h 44m 45s
+
+===== Epoch 35/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 0.52 | BW Penalty: 0.48
+[train] step 0 task=vqa loss=3.1916 loss_task=2.1877 aux: se_ffn_lb=1.0039
+[train] step 100 task=vqa loss=3.7784 loss_task=2.7778 aux: se_ffn_lb=1.0007
+[train] step 200 task=img_rec loss=1.0719 loss_task=0.0714 aux: se_ffn_lb=1.0005
+[train] step 300 task=vqa loss=3.8967 loss_task=2.8959 aux: se_ffn_lb=1.0007
+[train] step 400 task=vqa loss=3.3601 loss_task=2.3566 aux: se_ffn_lb=1.0035
+[train] step 500 task=vqa loss=3.0611 loss_task=2.0562 aux: se_ffn_lb=1.0049
+[train] step 600 task=vqa loss=3.2438 loss_task=2.2418 aux: se_ffn_lb=1.0021
+[train] step 700 task=vqa loss=3.7012 loss_task=2.6990 aux: se_ffn_lb=1.0022
+[train] step 800 task=vqa loss=2.9468 loss_task=1.9438 aux: se_ffn_lb=1.0030
+[train] step 900 task=vqa loss=3.0736 loss_task=2.0706 aux: se_ffn_lb=1.0029
+Elapsed: 4h 56m 42s
+
+===== Evaluation Results =====
+  [vid_cls] loss = 1.6027, task_loss = 0.5971, Acc = 78.34%
+  [vqa] loss = 3.9569, task_loss = 2.9453, Acc = 37.97%
+  [img_rec] loss = 1.0803, task_loss = 0.0729, PSNR = 17.40 dB
+  [txt_cls] loss = 1.5809, task_loss = 0.5589, Acc = 83.73%
+==============================
+
+Saved interim checkpoint /home/necphy/duc_sr/ra_moe_semcom/.claude/worktrees/bridge-cse_01FouorvAmXpy7vVqESx69hm/runs/20261215-1322_pretrain-smallk-imgrec/checkpoints/moe_smallk_snr10_awgn_imgrec_20261215_134005_ep35.pth
+
+===== Epoch 36/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 0.49 | BW Penalty: 0.50
+[train] step 0 task=vqa loss=3.4188 loss_task=2.4146 aux: se_ffn_lb=1.0041
+[train] step 100 task=img_rec loss=1.0723 loss_task=0.0665 aux: se_ffn_lb=1.0058
+[train] step 200 task=vid_cls loss=1.1312 loss_task=0.1287 aux: se_ffn_lb=1.0025
+[train] step 300 task=vqa loss=3.5725 loss_task=2.5651 aux: se_ffn_lb=1.0074
+[train] step 400 task=vqa loss=3.1369 loss_task=2.1340 aux: se_ffn_lb=1.0029
+[train] step 500 task=vqa loss=3.4519 loss_task=2.4479 aux: se_ffn_lb=1.0040
+[train] step 600 task=vqa loss=3.3023 loss_task=2.2975 aux: se_ffn_lb=1.0047
+[train] step 700 task=img_rec loss=1.0742 loss_task=0.0697 aux: se_ffn_lb=1.0045
+[train] step 800 task=vqa loss=3.8143 loss_task=2.8128 aux: se_ffn_lb=1.0016
+[train] step 900 task=vqa loss=3.8436 loss_task=2.8433 aux: se_ffn_lb=1.0004
+Elapsed: 5h 15m 28s
+
+===== Epoch 37/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 0.46 | BW Penalty: 0.52
+[train] step 0 task=vqa loss=2.8574 loss_task=1.8524 aux: se_ffn_lb=1.0050
+[train] step 100 task=vqa loss=3.0623 loss_task=2.0603 aux: se_ffn_lb=1.0020
+[train] step 200 task=vqa loss=3.3682 loss_task=2.3645 aux: se_ffn_lb=1.0038
+[train] step 300 task=vqa loss=2.9995 loss_task=1.9952 aux: se_ffn_lb=1.0043
+[train] step 400 task=img_rec loss=1.1241 loss_task=0.1143 aux: se_ffn_lb=1.0098
+[train] step 500 task=vqa loss=2.8622 loss_task=1.8582 aux: se_ffn_lb=1.0040
+[train] step 600 task=vqa loss=3.3998 loss_task=2.3982 aux: se_ffn_lb=1.0016
+[train] step 700 task=vqa loss=3.3264 loss_task=2.3247 aux: se_ffn_lb=1.0018
+[train] step 800 task=vqa loss=3.7297 loss_task=2.7246 aux: se_ffn_lb=1.0051
+[train] step 900 task=txt_cls loss=1.5808 loss_task=0.5571 aux: se_ffn_lb=1.0236
+Elapsed: 5h 27m 8s
+
+===== Epoch 38/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 0.43 | BW Penalty: 0.54
+[train] step 0 task=vqa loss=3.2594 loss_task=2.2539 aux: se_ffn_lb=1.0055
+[train] step 100 task=txt_cls loss=1.4501 loss_task=0.4343 aux: se_ffn_lb=1.0158
+[train] step 200 task=vqa loss=3.4590 loss_task=2.4576 aux: se_ffn_lb=1.0014
+[train] step 300 task=img_rec loss=1.0724 loss_task=0.0686 aux: se_ffn_lb=1.0038
+[train] step 400 task=vqa loss=2.7157 loss_task=1.7120 aux: se_ffn_lb=1.0037
+[train] step 500 task=vqa loss=3.7982 loss_task=2.7952 aux: se_ffn_lb=1.0031
+[train] step 600 task=vqa loss=3.0283 loss_task=2.0281 aux: se_ffn_lb=1.0003
+[train] step 700 task=vqa loss=3.4038 loss_task=2.3917 aux: se_ffn_lb=1.0122
+[train] step 800 task=vqa loss=3.5363 loss_task=2.5308 aux: se_ffn_lb=1.0055
+[train] step 900 task=vqa loss=3.1041 loss_task=2.0993 aux: se_ffn_lb=1.0048
+Elapsed: 5h 38m 52s
+
+===== Epoch 39/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 0.40 | BW Penalty: 0.56
+[train] step 0 task=txt_cls loss=1.5877 loss_task=0.5814 aux: se_ffn_lb=1.0064
+[train] step 100 task=vqa loss=3.3170 loss_task=2.3157 aux: se_ffn_lb=1.0013
+[train] step 200 task=img_rec loss=1.0577 loss_task=0.0581 aux: se_ffn_lb=0.9996
+[train] step 300 task=img_rec loss=1.0633 loss_task=0.0651 aux: se_ffn_lb=0.9982
+[train] step 400 task=vqa loss=2.9817 loss_task=1.9722 aux: se_ffn_lb=1.0095
+[train] step 500 task=vqa loss=3.2272 loss_task=2.2247 aux: se_ffn_lb=1.0025
+[train] step 600 task=vqa loss=3.4665 loss_task=2.4636 aux: se_ffn_lb=1.0029
+[train] step 700 task=vqa loss=3.2412 loss_task=2.2387 aux: se_ffn_lb=1.0025
+[train] step 800 task=vqa loss=4.4696 loss_task=3.4681 aux: se_ffn_lb=1.0015
+[train] step 900 task=vqa loss=3.4399 loss_task=2.4360 aux: se_ffn_lb=1.0039
+Elapsed: 5h 49m 57s
+
+===== Epoch 40/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 0.38 | BW Penalty: 0.58
+[train] step 0 task=vqa loss=3.9153 loss_task=2.9130 aux: se_ffn_lb=1.0023
+[train] step 100 task=vqa loss=3.6020 loss_task=2.5997 aux: se_ffn_lb=1.0023
+[train] step 200 task=img_rec loss=1.0655 loss_task=0.0628 aux: se_ffn_lb=1.0026
+[train] step 300 task=vid_cls loss=1.1707 loss_task=0.1721 aux: se_ffn_lb=0.9986
+[train] step 400 task=img_rec loss=1.0623 loss_task=0.0610 aux: se_ffn_lb=1.0014
+[train] step 500 task=vqa loss=3.4460 loss_task=2.4416 aux: se_ffn_lb=1.0043
+[train] step 600 task=vqa loss=3.8161 loss_task=2.8121 aux: se_ffn_lb=1.0040
+[train] step 700 task=vqa loss=3.2554 loss_task=2.2537 aux: se_ffn_lb=1.0017
+[train] step 800 task=vqa loss=3.7052 loss_task=2.7034 aux: se_ffn_lb=1.0018
+[train] step 900 task=vqa loss=3.3017 loss_task=2.2997 aux: se_ffn_lb=1.0020
+Elapsed: 6h 1m 1s
+
+===== Evaluation Results =====
+  [img_rec] loss = 1.0795, task_loss = 0.0741, PSNR = 17.34 dB
+  [txt_cls] loss = 1.3706, task_loss = 0.3537, Acc = 83.66%
+  [vid_cls] loss = 1.5661, task_loss = 0.5638, Acc = 78.03%
+  [vqa] loss = 3.8591, task_loss = 2.8487, Acc = 38.61%
+==============================
+
+Saved interim checkpoint /home/necphy/duc_sr/ra_moe_semcom/.claude/worktrees/bridge-cse_01FouorvAmXpy7vVqESx69hm/runs/20261215-1322_pretrain-smallk-imgrec/checkpoints/moe_smallk_snr10_awgn_imgrec_20261215_134005_ep40.pth
+
+===== Epoch 41/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 0.35 | BW Penalty: 0.60
+[train] step 0 task=vqa loss=3.9246 loss_task=2.9195 aux: se_ffn_lb=1.0052
+[train] step 100 task=vqa loss=3.6763 loss_task=2.6713 aux: se_ffn_lb=1.0049
+[train] step 200 task=txt_cls loss=1.4712 loss_task=0.4704 aux: se_ffn_lb=1.0008
+[train] step 300 task=vqa loss=3.2182 loss_task=2.2156 aux: se_ffn_lb=1.0026
+[train] step 400 task=txt_cls loss=1.4622 loss_task=0.4380 aux: se_ffn_lb=1.0242
+[train] step 500 task=vqa loss=3.5232 loss_task=2.5199 aux: se_ffn_lb=1.0034
+[train] step 600 task=vqa loss=3.9026 loss_task=2.9006 aux: se_ffn_lb=1.0020
+[train] step 700 task=vqa loss=3.8317 loss_task=2.8260 aux: se_ffn_lb=1.0057
+[train] step 800 task=vqa loss=2.9096 loss_task=1.9070 aux: se_ffn_lb=1.0026
+[train] step 900 task=img_rec loss=1.0698 loss_task=0.0669 aux: se_ffn_lb=1.0029
+Elapsed: 6h 19m 1s
+
+===== Epoch 42/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 0.33 | BW Penalty: 0.62
+[train] step 0 task=img_rec loss=1.0705 loss_task=0.0631 aux: se_ffn_lb=1.0074
+[train] step 100 task=img_rec loss=1.0783 loss_task=0.0779 aux: se_ffn_lb=1.0004
+[train] step 200 task=txt_cls loss=1.5892 loss_task=0.5833 aux: se_ffn_lb=1.0059
+[train] step 300 task=vqa loss=3.3212 loss_task=2.3183 aux: se_ffn_lb=1.0029
+[train] step 400 task=vid_cls loss=1.1488 loss_task=0.1422 aux: se_ffn_lb=1.0065
+[train] step 500 task=vqa loss=3.6712 loss_task=2.6636 aux: se_ffn_lb=1.0077
+[train] step 600 task=vqa loss=3.3089 loss_task=2.3089 aux: se_ffn_lb=1.0000
+[train] step 700 task=vqa loss=3.1169 loss_task=2.1153 aux: se_ffn_lb=1.0016
+[train] step 800 task=vqa loss=3.2793 loss_task=2.2765 aux: se_ffn_lb=1.0027
+[train] step 900 task=vqa loss=3.0834 loss_task=2.0797 aux: se_ffn_lb=1.0038
+Elapsed: 6h 27m 57s
+
+===== Epoch 43/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 0.31 | BW Penalty: 0.64
+[train] step 0 task=vid_cls loss=1.2309 loss_task=0.2261 aux: se_ffn_lb=1.0047
+[train] step 100 task=vqa loss=3.4196 loss_task=2.4181 aux: se_ffn_lb=1.0015
+[train] step 200 task=img_rec loss=1.0735 loss_task=0.0706 aux: se_ffn_lb=1.0029
+[train] step 300 task=vqa loss=3.2301 loss_task=2.2202 aux: se_ffn_lb=1.0099
+[train] step 400 task=img_rec loss=1.0655 loss_task=0.0649 aux: se_ffn_lb=1.0006
+[train] step 500 task=vqa loss=4.0250 loss_task=3.0227 aux: se_ffn_lb=1.0022
+[train] step 600 task=vqa loss=3.3699 loss_task=2.3701 aux: se_ffn_lb=0.9998
+[train] step 700 task=vqa loss=3.3681 loss_task=2.3626 aux: se_ffn_lb=1.0055
+[train] step 800 task=vqa loss=3.9190 loss_task=2.9127 aux: se_ffn_lb=1.0063
+[train] step 900 task=vqa loss=3.2272 loss_task=2.2226 aux: se_ffn_lb=1.0046
+Elapsed: 6h 37m 13s
+
+===== Epoch 44/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 0.29 | BW Penalty: 0.66
+[train] step 0 task=vid_cls loss=1.2219 loss_task=0.2215 aux: se_ffn_lb=1.0004
+[train] step 100 task=vid_cls loss=1.0808 loss_task=0.0762 aux: se_ffn_lb=1.0045
+[train] step 200 task=vqa loss=2.8909 loss_task=1.8884 aux: se_ffn_lb=1.0025
+[train] step 300 task=vqa loss=3.4856 loss_task=2.4837 aux: se_ffn_lb=1.0019
+[train] step 400 task=vqa loss=3.3460 loss_task=2.3445 aux: se_ffn_lb=1.0015
+[train] step 500 task=vid_cls loss=1.0945 loss_task=0.0933 aux: se_ffn_lb=1.0012
+[train] step 600 task=vqa loss=2.8973 loss_task=1.8946 aux: se_ffn_lb=1.0028
+[train] step 700 task=txt_cls loss=1.5994 loss_task=0.5846 aux: se_ffn_lb=1.0148
+[train] step 800 task=vqa loss=2.8646 loss_task=1.8643 aux: se_ffn_lb=1.0003
+[train] step 900 task=vqa loss=3.5054 loss_task=2.5023 aux: se_ffn_lb=1.0031
+Elapsed: 6h 46m 22s
+
+===== Epoch 45/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 0.27 | BW Penalty: 0.68
+[train] step 0 task=vqa loss=3.2891 loss_task=2.2882 aux: se_ffn_lb=1.0009
+[train] step 100 task=vid_cls loss=1.2454 loss_task=0.2430 aux: se_ffn_lb=1.0024
+[train] step 200 task=vqa loss=3.4363 loss_task=2.4336 aux: se_ffn_lb=1.0027
+[train] step 300 task=img_rec loss=1.0702 loss_task=0.0637 aux: se_ffn_lb=1.0065
+[train] step 400 task=vqa loss=3.3325 loss_task=2.3272 aux: se_ffn_lb=1.0053
+[train] step 500 task=vqa loss=3.3049 loss_task=2.3025 aux: se_ffn_lb=1.0024
+[train] step 600 task=vqa loss=2.9283 loss_task=1.9256 aux: se_ffn_lb=1.0028
+[train] step 700 task=img_rec loss=1.0675 loss_task=0.0661 aux: se_ffn_lb=1.0014
+[train] step 800 task=vqa loss=2.9046 loss_task=1.9031 aux: se_ffn_lb=1.0016
+[train] step 900 task=vqa loss=3.2657 loss_task=2.2643 aux: se_ffn_lb=1.0014
+Elapsed: 6h 53m 55s
+
+===== Evaluation Results =====
+  [vqa] loss = 3.8017, task_loss = 2.7945, Acc = 39.15%
+  [img_rec] loss = 1.0665, task_loss = 0.0647, PSNR = 17.92 dB
+  [vid_cls] loss = 1.7607, task_loss = 0.7519, Acc = 78.71%
+  [txt_cls] loss = 1.3856, task_loss = 0.3698, Acc = 83.61%
+==============================
+
+Saved interim checkpoint /home/necphy/duc_sr/ra_moe_semcom/.claude/worktrees/bridge-cse_01FouorvAmXpy7vVqESx69hm/runs/20261215-1322_pretrain-smallk-imgrec/checkpoints/moe_smallk_snr10_awgn_imgrec_20261215_134005_ep45.pth
+
+===== Epoch 46/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 0.25 | BW Penalty: 0.70
+[train] step 0 task=vqa loss=2.5308 loss_task=1.5308 aux: se_ffn_lb=1.0000
+[train] step 100 task=vqa loss=3.1644 loss_task=2.1577 aux: se_ffn_lb=1.0067
+[train] step 200 task=vqa loss=3.0122 loss_task=2.0093 aux: se_ffn_lb=1.0029
+[train] step 300 task=img_rec loss=1.0628 loss_task=0.0590 aux: se_ffn_lb=1.0038
+[train] step 400 task=txt_cls loss=1.4195 loss_task=0.4151 aux: se_ffn_lb=1.0044
+[train] step 500 task=txt_cls loss=1.4122 loss_task=0.4045 aux: se_ffn_lb=1.0078
+[train] step 600 task=txt_cls loss=1.4040 loss_task=0.3861 aux: se_ffn_lb=1.0179
+[train] step 700 task=vid_cls loss=1.0899 loss_task=0.0847 aux: se_ffn_lb=1.0052
+[train] step 800 task=vqa loss=3.0480 loss_task=2.0464 aux: se_ffn_lb=1.0017
+[train] step 900 task=vqa loss=2.9963 loss_task=1.9929 aux: se_ffn_lb=1.0034
+Elapsed: 7h 6m 49s
+
+===== Epoch 47/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 0.24 | BW Penalty: 0.72
+[train] step 0 task=vqa loss=3.1524 loss_task=2.1525 aux: se_ffn_lb=0.9999
+[train] step 100 task=vqa loss=3.1226 loss_task=2.1183 aux: se_ffn_lb=1.0043
+[train] step 200 task=vid_cls loss=1.1467 loss_task=0.1463 aux: se_ffn_lb=1.0004
+[train] step 300 task=vqa loss=3.0187 loss_task=2.0167 aux: se_ffn_lb=1.0020
+[train] step 400 task=vqa loss=2.9512 loss_task=1.9484 aux: se_ffn_lb=1.0028
+[train] step 500 task=vqa loss=3.3248 loss_task=2.3222 aux: se_ffn_lb=1.0026
+[train] step 600 task=vqa loss=3.2323 loss_task=2.2268 aux: se_ffn_lb=1.0054
+[train] step 700 task=vqa loss=3.0558 loss_task=2.0517 aux: se_ffn_lb=1.0041
+[train] step 800 task=img_rec loss=1.0589 loss_task=0.0593 aux: se_ffn_lb=0.9996
+[train] step 900 task=vqa loss=3.3124 loss_task=2.3082 aux: se_ffn_lb=1.0042
+Elapsed: 7h 8m 58s
+
+===== Epoch 48/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 0.22 | BW Penalty: 0.74
+[train] step 0 task=vid_cls loss=1.1869 loss_task=0.1836 aux: se_ffn_lb=1.0033
+[train] step 100 task=vqa loss=3.1325 loss_task=2.1301 aux: se_ffn_lb=1.0024
+[train] step 200 task=vqa loss=2.4043 loss_task=1.4019 aux: se_ffn_lb=1.0023
+[train] step 300 task=vqa loss=3.8106 loss_task=2.8085 aux: se_ffn_lb=1.0021
+[train] step 400 task=vqa loss=3.6296 loss_task=2.6255 aux: se_ffn_lb=1.0041
+[train] step 500 task=vqa loss=3.5272 loss_task=2.5227 aux: se_ffn_lb=1.0045
+[train] step 600 task=txt_cls loss=1.5165 loss_task=0.5111 aux: se_ffn_lb=1.0054
+[train] step 700 task=vqa loss=2.7017 loss_task=1.7022 aux: se_ffn_lb=0.9995
+[train] step 800 task=vqa loss=3.6963 loss_task=2.6955 aux: se_ffn_lb=1.0008
+[train] step 900 task=vqa loss=3.5714 loss_task=2.5706 aux: se_ffn_lb=1.0008
+Elapsed: 7h 11m 3s
+
+===== Epoch 49/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 0.21 | BW Penalty: 0.76
+[train] step 0 task=vqa loss=2.9928 loss_task=1.9869 aux: se_ffn_lb=1.0058
+[train] step 100 task=vqa loss=3.9623 loss_task=2.9597 aux: se_ffn_lb=1.0026
+[train] step 200 task=vqa loss=2.9026 loss_task=1.9019 aux: se_ffn_lb=1.0007
+[train] step 300 task=vqa loss=3.6225 loss_task=2.6200 aux: se_ffn_lb=1.0025
+[train] step 400 task=vqa loss=3.1994 loss_task=2.1979 aux: se_ffn_lb=1.0015
+[train] step 500 task=vqa loss=3.7047 loss_task=2.7026 aux: se_ffn_lb=1.0022
+[train] step 600 task=img_rec loss=1.0744 loss_task=0.0621 aux: se_ffn_lb=1.0123
+[train] step 700 task=img_rec loss=1.0691 loss_task=0.0652 aux: se_ffn_lb=1.0040
+[train] step 800 task=vqa loss=3.2866 loss_task=2.2844 aux: se_ffn_lb=1.0022
+[train] step 900 task=vqa loss=3.6488 loss_task=2.6439 aux: se_ffn_lb=1.0050
+Elapsed: 7h 13m 8s
+
+===== Epoch 50/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 0.19 | BW Penalty: 0.78
+[train] step 0 task=vqa loss=3.9753 loss_task=2.9744 aux: se_ffn_lb=1.0009
+[train] step 100 task=vqa loss=3.9590 loss_task=2.9579 aux: se_ffn_lb=1.0011
+[train] step 200 task=vqa loss=3.2527 loss_task=2.2533 aux: se_ffn_lb=0.9994
+[train] step 300 task=vqa loss=3.5718 loss_task=2.5662 aux: se_ffn_lb=1.0055
+[train] step 400 task=vqa loss=3.5901 loss_task=2.5868 aux: se_ffn_lb=1.0032
+[train] step 500 task=vqa loss=4.0231 loss_task=3.0222 aux: se_ffn_lb=1.0010
+[train] step 600 task=vqa loss=3.1502 loss_task=2.1461 aux: se_ffn_lb=1.0041
+[train] step 700 task=img_rec loss=1.0587 loss_task=0.0571 aux: se_ffn_lb=1.0016
+[train] step 800 task=vqa loss=3.5246 loss_task=2.5241 aux: se_ffn_lb=1.0005
+[train] step 900 task=vqa loss=2.9712 loss_task=1.9690 aux: se_ffn_lb=1.0023
+Elapsed: 7h 15m 45s
+
+===== Evaluation Results =====
+  [vid_cls] loss = 1.7735, task_loss = 0.7693, Acc = 78.63%
+  [vqa] loss = 3.8223, task_loss = 2.8126, Acc = 39.24%
+  [txt_cls] loss = 1.3075, task_loss = 0.2977, Acc = 83.59%
+  [img_rec] loss = 1.0667, task_loss = 0.0651, PSNR = 17.90 dB
+==============================
+
+Saved interim checkpoint /home/necphy/duc_sr/ra_moe_semcom/.claude/worktrees/bridge-cse_01FouorvAmXpy7vVqESx69hm/runs/20261215-1322_pretrain-smallk-imgrec/checkpoints/moe_smallk_snr10_awgn_imgrec_20261215_134005_ep50.pth
+
+===== Epoch 51/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 0.18 | BW Penalty: 0.80
+[train] step 0 task=vqa loss=3.5548 loss_task=2.5499 aux: se_ffn_lb=1.0049
+[train] step 100 task=vqa loss=3.2838 loss_task=2.2812 aux: se_ffn_lb=1.0026
+[train] step 200 task=vqa loss=2.9377 loss_task=1.9296 aux: se_ffn_lb=1.0081
+[train] step 300 task=vid_cls loss=1.1433 loss_task=0.1424 aux: se_ffn_lb=1.0009
+[train] step 400 task=vqa loss=2.8748 loss_task=1.8745 aux: se_ffn_lb=1.0004
+[train] step 500 task=vqa loss=3.7153 loss_task=2.7156 aux: se_ffn_lb=0.9998
+[train] step 600 task=vqa loss=2.6849 loss_task=1.6843 aux: se_ffn_lb=1.0006
+[train] step 700 task=vqa loss=3.7023 loss_task=2.6994 aux: se_ffn_lb=1.0028
+[train] step 800 task=vid_cls loss=1.0709 loss_task=0.0712 aux: se_ffn_lb=0.9997
+[train] step 900 task=txt_cls loss=1.2796 loss_task=0.2715 aux: se_ffn_lb=1.0081
+Elapsed: 7h 18m 42s
+
+===== Epoch 52/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 0.17 | BW Penalty: 0.82
+[train] step 0 task=txt_cls loss=1.2840 loss_task=0.2768 aux: se_ffn_lb=1.0072
+[train] step 100 task=vqa loss=2.7677 loss_task=1.7653 aux: se_ffn_lb=1.0024
+[train] step 200 task=vqa loss=3.5248 loss_task=2.5216 aux: se_ffn_lb=1.0032
+[train] step 300 task=img_rec loss=1.0618 loss_task=0.0623 aux: se_ffn_lb=0.9995
+[train] step 400 task=img_rec loss=1.0585 loss_task=0.0566 aux: se_ffn_lb=1.0020
+[train] step 500 task=vqa loss=3.6184 loss_task=2.6138 aux: se_ffn_lb=1.0046
+[train] step 600 task=vqa loss=2.9687 loss_task=1.9656 aux: se_ffn_lb=1.0031
+[train] step 700 task=vqa loss=3.8105 loss_task=2.8065 aux: se_ffn_lb=1.0040
+[train] step 800 task=txt_cls loss=1.4612 loss_task=0.4571 aux: se_ffn_lb=1.0041
+[train] step 900 task=vqa loss=2.7314 loss_task=1.7294 aux: se_ffn_lb=1.0019
+Elapsed: 7h 22m 24s
+
+===== Epoch 53/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 0.16 | BW Penalty: 0.84
+[train] step 0 task=txt_cls loss=1.5043 loss_task=0.5026 aux: se_ffn_lb=1.0017
+[train] step 100 task=vqa loss=3.0987 loss_task=2.0945 aux: se_ffn_lb=1.0042
+[train] step 200 task=img_rec loss=1.0665 loss_task=0.0582 aux: se_ffn_lb=1.0083
+[train] step 300 task=img_rec loss=1.0606 loss_task=0.0588 aux: se_ffn_lb=1.0017
+[train] step 400 task=vqa loss=3.7197 loss_task=2.7152 aux: se_ffn_lb=1.0045
+[train] step 500 task=vqa loss=3.6321 loss_task=2.6302 aux: se_ffn_lb=1.0019
+[train] step 600 task=vqa loss=3.1324 loss_task=2.1303 aux: se_ffn_lb=1.0021
+[train] step 700 task=vqa loss=2.9066 loss_task=1.9069 aux: se_ffn_lb=0.9997
+[train] step 800 task=vqa loss=3.3337 loss_task=2.3253 aux: se_ffn_lb=1.0084
+[train] step 900 task=txt_cls loss=1.4730 loss_task=0.4722 aux: se_ffn_lb=1.0008
+Elapsed: 7h 24m 48s
+
+===== Epoch 54/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 0.15 | BW Penalty: 0.86
+[train] step 0 task=vqa loss=3.4019 loss_task=2.3946 aux: se_ffn_lb=1.0073
+[train] step 100 task=vqa loss=3.8376 loss_task=2.8340 aux: se_ffn_lb=1.0036
+[train] step 200 task=vqa loss=3.8549 loss_task=2.8518 aux: se_ffn_lb=1.0031
+[train] step 300 task=vid_cls loss=1.0186 loss_task=0.0196 aux: se_ffn_lb=0.9990
+[train] step 400 task=img_rec loss=1.0576 loss_task=0.0559 aux: se_ffn_lb=1.0016
+[train] step 500 task=vqa loss=2.9606 loss_task=1.9580 aux: se_ffn_lb=1.0026
+[train] step 600 task=vqa loss=3.0554 loss_task=2.0520 aux: se_ffn_lb=1.0034
+[train] step 700 task=vqa loss=2.9274 loss_task=1.9224 aux: se_ffn_lb=1.0051
+[train] step 800 task=img_rec loss=1.0600 loss_task=0.0552 aux: se_ffn_lb=1.0048
+[train] step 900 task=img_rec loss=1.0615 loss_task=0.0595 aux: se_ffn_lb=1.0020
+Elapsed: 7h 26m 56s
+
+===== Epoch 55/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 0.14 | BW Penalty: 0.88
+[train] step 0 task=vqa loss=2.8185 loss_task=1.8158 aux: se_ffn_lb=1.0027
+[train] step 100 task=vqa loss=2.9651 loss_task=1.9616 aux: se_ffn_lb=1.0034
+[train] step 200 task=vqa loss=2.7754 loss_task=1.7713 aux: se_ffn_lb=1.0041
+[train] step 300 task=vqa loss=3.1193 loss_task=2.1203 aux: se_ffn_lb=0.9989
+[train] step 400 task=vqa loss=3.2080 loss_task=2.2086 aux: se_ffn_lb=0.9995
+[train] step 500 task=vqa loss=3.1717 loss_task=2.1678 aux: se_ffn_lb=1.0039
+[train] step 600 task=vqa loss=3.0821 loss_task=2.0795 aux: se_ffn_lb=1.0026
+[train] step 700 task=vqa loss=2.9757 loss_task=1.9738 aux: se_ffn_lb=1.0019
+[train] step 800 task=vqa loss=2.8327 loss_task=1.8302 aux: se_ffn_lb=1.0024
+[train] step 900 task=vqa loss=3.3371 loss_task=2.3310 aux: se_ffn_lb=1.0061
+Elapsed: 7h 30m 20s
+
+===== Evaluation Results =====
+  [vid_cls] loss = 1.8869, task_loss = 0.8840, Acc = 77.90%
+  [vqa] loss = 3.7621, task_loss = 2.7534, Acc = 40.03%
+  [txt_cls] loss = 1.3006, task_loss = 0.2903, Acc = 83.59%
+  [img_rec] loss = 1.0615, task_loss = 0.0587, PSNR = 18.34 dB
+==============================
+
+Saved interim checkpoint /home/necphy/duc_sr/ra_moe_semcom/.claude/worktrees/bridge-cse_01FouorvAmXpy7vVqESx69hm/runs/20261215-1322_pretrain-smallk-imgrec/checkpoints/moe_smallk_snr10_awgn_imgrec_20261215_134005_ep55.pth
+
+===== Epoch 56/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 0.13 | BW Penalty: 0.90
+[train] step 0 task=vqa loss=3.1596 loss_task=2.1577 aux: se_ffn_lb=1.0020
+[train] step 100 task=img_rec loss=1.0581 loss_task=0.0578 aux: se_ffn_lb=1.0003
+[train] step 200 task=vqa loss=3.5102 loss_task=2.5063 aux: se_ffn_lb=1.0039
+[train] step 300 task=vqa loss=2.8037 loss_task=1.7946 aux: se_ffn_lb=1.0091
+[train] step 400 task=img_rec loss=1.0523 loss_task=0.0523 aux: se_ffn_lb=1.0001
+[train] step 500 task=txt_cls loss=1.3880 loss_task=0.3816 aux: se_ffn_lb=1.0064
+[train] step 600 task=vqa loss=3.4030 loss_task=2.3991 aux: se_ffn_lb=1.0039
+[train] step 700 task=img_rec loss=1.0581 loss_task=0.0591 aux: se_ffn_lb=0.9990
+[train] step 800 task=vqa loss=2.9894 loss_task=1.9887 aux: se_ffn_lb=1.0007
+[train] step 900 task=vqa loss=3.1716 loss_task=2.1677 aux: se_ffn_lb=1.0038
+Elapsed: 7h 38m 9s
+
+===== Epoch 57/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 0.12 | BW Penalty: 0.92
+[train] step 0 task=vqa loss=2.7571 loss_task=1.7544 aux: se_ffn_lb=1.0027
+[train] step 100 task=txt_cls loss=1.3974 loss_task=0.3944 aux: se_ffn_lb=1.0031
+[train] step 200 task=vqa loss=2.9224 loss_task=1.9191 aux: se_ffn_lb=1.0033
+[train] step 300 task=vqa loss=3.9140 loss_task=2.9072 aux: se_ffn_lb=1.0068
+[train] step 400 task=txt_cls loss=1.6825 loss_task=0.6723 aux: se_ffn_lb=1.0102
+[train] step 500 task=vqa loss=3.1616 loss_task=2.1580 aux: se_ffn_lb=1.0036
+[train] step 600 task=vqa loss=2.7998 loss_task=1.7974 aux: se_ffn_lb=1.0024
+[train] step 700 task=vqa loss=2.7545 loss_task=1.7536 aux: se_ffn_lb=1.0010
+[train] step 800 task=img_rec loss=1.0542 loss_task=0.0518 aux: se_ffn_lb=1.0024
+[train] step 900 task=vqa loss=3.1039 loss_task=2.1016 aux: se_ffn_lb=1.0023
+Elapsed: 7h 40m 15s
+
+===== Epoch 58/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 0.11 | BW Penalty: 0.94
+[train] step 0 task=vqa loss=3.3655 loss_task=2.3600 aux: se_ffn_lb=1.0055
+[train] step 100 task=img_rec loss=1.0619 loss_task=0.0584 aux: se_ffn_lb=1.0035
+[train] step 200 task=vqa loss=3.3626 loss_task=2.3604 aux: se_ffn_lb=1.0022
+[train] step 300 task=vqa loss=3.6784 loss_task=2.6763 aux: se_ffn_lb=1.0021
+[train] step 400 task=vqa loss=3.0461 loss_task=2.0429 aux: se_ffn_lb=1.0033
+[train] step 500 task=vqa loss=2.9309 loss_task=1.9300 aux: se_ffn_lb=1.0009
+[train] step 600 task=vqa loss=3.3722 loss_task=2.3696 aux: se_ffn_lb=1.0027
+[train] step 700 task=vqa loss=2.8031 loss_task=1.8031 aux: se_ffn_lb=1.0000
+[train] step 800 task=vqa loss=2.5549 loss_task=1.5531 aux: se_ffn_lb=1.0018
+[train] step 900 task=vqa loss=3.6246 loss_task=2.6203 aux: se_ffn_lb=1.0044
+Elapsed: 7h 42m 21s
+
+===== Epoch 59/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 0.11 | BW Penalty: 0.96
+[train] step 0 task=vqa loss=3.3711 loss_task=2.3696 aux: se_ffn_lb=1.0016
+[train] step 100 task=vqa loss=3.3899 loss_task=2.3885 aux: se_ffn_lb=1.0014
+[train] step 200 task=vqa loss=3.4288 loss_task=2.4274 aux: se_ffn_lb=1.0014
+[train] step 300 task=vqa loss=2.8889 loss_task=1.8891 aux: se_ffn_lb=0.9998
+[train] step 400 task=img_rec loss=1.0576 loss_task=0.0558 aux: se_ffn_lb=1.0018
+[train] step 500 task=vqa loss=3.1749 loss_task=2.1699 aux: se_ffn_lb=1.0049
+[train] step 600 task=vqa loss=3.3859 loss_task=2.3850 aux: se_ffn_lb=1.0008
+[train] step 700 task=vqa loss=3.6171 loss_task=2.6150 aux: se_ffn_lb=1.0021
+[train] step 800 task=vqa loss=2.8397 loss_task=1.8379 aux: se_ffn_lb=1.0019
+[train] step 900 task=vid_cls loss=1.0513 loss_task=0.0503 aux: se_ffn_lb=1.0010
+Elapsed: 7h 44m 30s
+
+===== Epoch 60/60 =====
+[Curriculum] Fading: NONE | SNR: U(10.0, 10.0) | Temp: 0.10 | BW Penalty: 0.98
+[train] step 0 task=vqa loss=4.1229 loss_task=3.1198 aux: se_ffn_lb=1.0031
+[train] step 100 task=vqa loss=3.0062 loss_task=2.0047 aux: se_ffn_lb=1.0015
+[train] step 200 task=vqa loss=3.3733 loss_task=2.3689 aux: se_ffn_lb=1.0044
+[train] step 300 task=vqa loss=3.0230 loss_task=2.0211 aux: se_ffn_lb=1.0018
+[train] step 400 task=vqa loss=3.4730 loss_task=2.4725 aux: se_ffn_lb=1.0004
+[train] step 500 task=vqa loss=3.2266 loss_task=2.2217 aux: se_ffn_lb=1.0049
+[train] step 600 task=vqa loss=3.2302 loss_task=2.2301 aux: se_ffn_lb=1.0001
+[train] step 700 task=vqa loss=2.7949 loss_task=1.7949 aux: se_ffn_lb=1.0000
+[train] step 800 task=vqa loss=3.6553 loss_task=2.6518 aux: se_ffn_lb=1.0036
+[train] step 900 task=vqa loss=3.1353 loss_task=2.1308 aux: se_ffn_lb=1.0044
+Elapsed: 7h 46m 36s
+
+===== Evaluation Results =====
+  [vqa] loss = 3.7320, task_loss = 2.7240, Acc = 41.02%
+  [img_rec] loss = 1.0646, task_loss = 0.0628, PSNR = 18.06 dB
+  [vid_cls] loss = 1.8499, task_loss = 0.8413, Acc = 77.82%
+  [txt_cls] loss = 1.2922, task_loss = 0.2850, Acc = 82.58%
+==============================
+
+Saved interim checkpoint /home/necphy/duc_sr/ra_moe_semcom/.claude/worktrees/bridge-cse_01FouorvAmXpy7vVqESx69hm/runs/20261215-1322_pretrain-smallk-imgrec/checkpoints/moe_smallk_snr10_awgn_imgrec_20261215_134005_ep60.pth
+Saved final checkpoint /home/necphy/duc_sr/ra_moe_semcom/pretrained/checkpoints/moe_smallk_snr10_awgn_imgrec_20261215_134005.pth

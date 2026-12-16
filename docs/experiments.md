@@ -5,6 +5,26 @@ Newest first. One entry per run: date, command/config, checkpoint, log, headline
 The pretraining eval accuracies below are at AWGN, 15 dB, with a random channel width per batch
 (see code_overview.md, Gaps vs spec (b)).
 
+## 2026-12-15: pretraining from scratch with img_rec added (`runs/20261215-1322_pretrain-smallk-imgrec`, tmux `rl-pretrain-imgrec`)
+- From `pretrained/`: `python -u main.py --config configs/smallk_snr10_awgn_imgrec.yaml` (moe_env), seed 2026. Same setup as
+  the 3-task run below (k_j = 4/8/16/32, fixed 10 dB AWGN, frozen BERT/ViT, 60 x 1000 steps) plus img_rec (CIFAR-10).
+  Tasks img_rec/vqa/txt_cls/vid_cls with probs 0.1226/0.7524/0.0500/0.0750 (6-task probs renormalized by 0.840), n_tasks 4,
+  PSNR peak 2.0 (images in [-1, 1]). 53.7M trainable / 249.6M total. 7 h 47 min because the GPU was shared at 100%
+  (2 min per epoch alone, up to 12 with others); 12.0 GB GPU memory.
+- Log: `pretrained/log/moe_smallk_snr10_awgn_imgrec_20261215_133944.log`.
+- Checkpoint: `pretrained/checkpoints/moe_smallk_snr10_awgn_imgrec_20261215_134005.pth`, with `.config.json` next to it.
+- Training eval at 10 dB: VQA 41.02%, SST-2 82.58%, MOSEI 77.82%, img_rec PSNR 18.06 dB (18.34 at epoch 55).
+- `python -m RL.analysis.eval_checkpoint ... --batches 60` (3840 img_rec / 3840 VQA / 872 SST-2 / 3840 MOSEI), output
+  `eval_snr_k_lam.json`. img_rec score = SSIM. SSIM at -10 / -5 / 0 / 5 / 10 / 20 dB:
+  k4 0.18/0.24/0.33/0.43/0.48/0.52, k8 0.19/0.25/0.34/0.43/0.48/0.51, k16 0.20/0.26/0.35/0.44/0.50/0.54,
+  k32 0.20/0.26/0.36/0.46/0.53/0.57; PSNR k4 13.0 -> 18.3 dB, k32 14.6 -> 18.9 dB. Smooth in SNR and monotone in k_j.
+- VQA k8 0.07/0.28/0.38/0.41/0.41/0.41 (k32 0.05/0.31/0.39/0.40/0.40/0.40). SST-2 0.81-0.83 from -10 dB up (0.68-0.77 at
+  -20). MOSEI 0.78 from -10 dB up; k4/k8 fall to 0.57/0.47 at -15 dB, k32 stays 0.78.
+- Prices (10 dB, lambda -4 / 0 / +4): img_rec k32 SSIM 0.524/0.527/0.507, VQA k8 0.385/0.410/0.360; FFN workload
+  3.7/2.3/0.9 GMACs (img_rec).
+- Takeaway: img_rec gives the smooth, k_j-monotone quality curve that the classification tasks lack. Its ceiling is low
+  (SSIM 0.57, PSNR 19 dB): frozen ViT features, a linear patch head and only 12% of the training steps.
+
 ## 2026-12-15: why SST-2 and MOSEI are flat in SNR (no training)
 - Script: `python -m RL.analysis.flat_tasks_probe <checkpoint> 80` (872 SST-2 / 4643 MOSEI test requests), on
   moe_smallk_snr10_awgn and moe_248M.
