@@ -5,6 +5,22 @@ Newest first. One entry per run: date, command/config, checkpoint, log, headline
 The pretraining eval accuracies below are at AWGN, 15 dB, with a random channel width per batch
 (see code_overview.md, Gaps vs spec (b)).
 
+## 2026-12-16: first long RL run on the live model (`runs/20261216-0416_moe-1k`, tmux `rl-moe-1k`)
+- `python -m RL.train --config RL/configs/moe.yaml --set run.name=moe-1k ppo.N_iter=1000 moe.pretrained_dir=...` (moe_rl),
+  model moe_smallk_snr10_awgn_imgrec_l4_ft, default placeholders (U 10, T 20, distances 0.2-1 km), seed 0.
+  1000 iterations in 2 h 48 min (about 10 s per iteration after the speed-ups), 4 GB GPU, 24 GB RAM.
+- Energy per trajectory 1.89 J (iteration 1) -> 1.33 J (by iteration 120, flat after). 98% of it is encoder compute;
+  the policy raised the prices to about 2.3 and moved to the k = 8 expert (83% of requests).
+- Quality at the end vs target: img_rec 0.71 / 0.75, VQA 0.34 / 0.40, SST-2 0.84 / 0.82, MOSEI 0.81 / 0.76.
+  Deadlines: all devices at 0.995-1.0 vs 1 - eps_u 0.85-0.95; nu = 0. Violations of (c3)-(c8): 0.
+- Multipliers at the end: mu = [0.57, 5.39, 0, 0] (img_rec, VQA, SST-2, MOSEI), still rising linearly; policy entropy
+  collapsed (7.8 -> -6.6), so it no longer explored lower prices.
+- Fixed baselines (`python -m RL.analysis.baselines`, eval pool, 3 x 32 trajectories): all-out max quality (largest
+  admissible expert, P_adm, equal shares) at lambda = -2 / 0 / 0.5 / 1 / 2: VQA 0.377 / 0.400 / 0.385 / 0.372 / 0.356,
+  img_rec 0.81, energy 2.51 / 1.97 / 1.49 / 1.42 / 1.40 J. Min energy (lambda_max, smallest expert, p_min): 1.30 J,
+  img_rec 0.24, VQA 0.06.
+- Takeaway: the VQA target 0.40 equals the best any policy can reach, so mu_vqa can never settle. Runs 2 and 3 use 0.37.
+
 ## 2026-12-16: img_rec from ViT block 4, fine-tune (`runs/20261215-2207_ft-imgrec-l4`, tmux `rl-ft-imgrec-l4`)
 - Probe first (`python -m RL.analysis.imgrec_probe`, `runs/analysis/imgrec_probe.json`): reconstruction from frozen ViT
   features, 4000 train / 1000 test CIFAR-10 images, no MoE, no channel. Test PSNR linear / MLP head: block 2 31.4/37.8,
