@@ -25,7 +25,7 @@ system:
   P_BS: 10.0
   pathloss_a: 128.1           # 3GPP UMa-like: PL_dB = 128.1 + 37.6 log10(d_km)
   pathloss_b: 37.6
-  dist_km_range: [0.05, 0.3]
+  dist_km_range: [0.2, 1.0]          # PLACEHOLDER; widened 2026-12-16 so weak links reach -15..5 dB
   f_range: [0.8e+9, 1.2e+9]
   rho_range: [256.0, 512.0]
   kappa_range: [4.0e-28, 1.2e-27]   # gives ~1-3 pJ per MAC

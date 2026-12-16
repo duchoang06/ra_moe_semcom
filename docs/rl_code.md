@@ -55,6 +55,10 @@ From a git worktree, `pretrained/data` and `pretrained/checkpoints` are empty: s
   pretrained/ code is imported from this checkout; `moe.pretrained_dir` only locates data/ and checkpoints/.
 - PLACEHOLDERS for img_rec in default.yaml: Q_min 0.75 (SSIM), L_dl 24,576 bits (32 x 32 RGB returned to the
   device), D_max range as VQA. The surrogate is refit to the new model, with a continuous img_rec score.
+- Device distances widened to 0.2-1.0 km (Duc, 2026-12-16; was 0.05-0.3). With an equal bandwidth share and
+  average fading the default devices then see -16 to 5 dB at p_min and 7 to 28 dB at 200 mW, so weak links fall
+  into the range where quality changes (-10 to 10 dB). Tiny live-model run: an untrained policy now misses the
+  img_rec and VQA targets (0.60 / 0.35) and their multipliers rise; deadlines are all met.
 - Each device gets its own SNR gamma_u = p_u G_u / (N0 b_u). The channel uses fading 'none' at that SNR,
   which equals Rayleigh + ZF at gamma_u.
 - Speed on the shared GPU: about 1.7 s for one epoch of 320 requests. At the default size
