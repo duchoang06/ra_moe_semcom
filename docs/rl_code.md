@@ -61,9 +61,12 @@ From a git worktree, `pretrained/data` and `pretrained/checkpoints` are empty: s
   img_rec and VQA targets (0.60 / 0.35) and their multipliers rise; deadlines are all met.
 - Each device gets its own SNR gamma_u = p_u G_u / (N0 b_u). The channel uses fading 'none' at that SNR,
   which equals Rayleigh + ZF at gamma_u.
-- Speed on the shared GPU: about 1.7 s for one epoch of 320 requests. At the default size
-  (N_traj 32, U 10, T 20) that is about 35 s per iteration, about 19 h for 2,000 iterations.
-  Peak GPU memory is about 2.8 GB.
+- Speed (2026-12-16, 4-task model, shared GPU at 100%): 24.5 s per default-size iteration (N_traj 32, U 10,
+  T 20) with 64-request batches and token dispatch. About 23 s of it is the frozen model forward, but its GPU
+  kernels need only about 4 s: the rest is waiting at GPU syncs behind other users' jobs. max_batch 256 and
+  dense_experts (all FFN experts on all tokens, weighted by the gates; identical output, test
+  test_dense_ffn_equals_sparse_dispatch) remove most syncs: about 15 s per iteration. PPO update 1.5 s on CPU.
+  bf16 autocast was tried and rejected: it changes img_rec SSIM (0.71 -> 0.53). Peak GPU memory about 3 GB.
 
 ## Choices not fixed by the paper (please check)
 

@@ -115,7 +115,8 @@ moe:
   pool_seed: 0
   cache_dir: runs/cache_moe
   cache_tag: ""                         # "" = checkpoint name; checkpoints with the same frozen embedders can share a cache
-  max_batch: 64
+  max_batch: 256                        # one env step is at most M*U requests (320 at default size)
+  dense_experts: true                   # all FFN experts on all tokens, weighted by the gates: same output, fewer GPU syncs
   num_workers: 4
 
 net:

@@ -71,8 +71,12 @@ def channel_macs_per_token(model) -> tuple[list[int], list[int]]:
     return [count(e) for e in model.channel_encoder.experts], [count(e) for e in model.channel_decoder.experts]
 
 
-def ffn_forward(ffn, x, pad, lam_l, h, h_tilde, d):
+def ffn_forward(ffn, x, pad, lam_l, h, h_tilde, d, dense=False):
     """HeteroMoEFFN with cost-penalized top-K routing at per-sample price lam_l [B].
+
+    dense=True runs every expert on every token and weights it by its gate (0 when not selected): the same
+    output, more FLOPs, but no data-dependent indexing, which avoids GPU syncs (faster on a shared GPU).
+    The FFN MACs are computed from the routing z either way.
 
     Returns x_out, FFN MACs per sample [B] (valid tokens only), and the Switch load-balancing loss
     computed with the price-free top-K dispatch (as in pretraining).
@@ -83,6 +87,9 @@ def ffn_forward(ffn, x, pad, lam_l, h, h_tilde, d):
     _, z, gate = price_topk(probs, lam_l.float().repeat_interleave(T), h_tilde, ffn.topk)
     y = torch.zeros_like(hn)
     for e, expert in enumerate(ffn.experts):
+        if dense:
+            y = y + gate[:, e:e + 1].to(hn.dtype) * expert(hn)
+            continue
         tok = torch.nonzero(z[:, e] > 0).squeeze(-1)
         if tok.numel() == 0:
             continue
@@ -98,7 +105,7 @@ def ffn_forward(ffn, x, pad, lam_l, h, h_tilde, d):
     return x + ffn.resid_dropout(y.reshape(B, T, D)), macs, lb
 
 
-def encode(model, rcfg, t: str, x, pad, mod, lam, h, h_tilde, d):
+def encode(model, rcfg, t: str, x, pad, mod, lam, h, h_tilde, d, dense=False):
     """Semantic encoder from the embedder output X^(0) (before fusion_ln). lam [B, L].
 
     Returns features [B, T, D], FFN MACs [B], mean load-balancing loss over layers.
@@ -115,7 +122,7 @@ def encode(model, rcfg, t: str, x, pad, mod, lam, h, h_tilde, d):
     lb = 0.0
     for l, blk in enumerate(enc.blocks):
         x, _, _ = blk.attn(x, pad_mask=pad, attn_mask=attn_mask)
-        x, m, lb_l = ffn_forward(blk.ffn, x, pad, lam[:, l], h, h_tilde, d)
+        x, m, lb_l = ffn_forward(blk.ffn, x, pad, lam[:, l], h, h_tilde, d, dense=dense)
         macs = macs + m
         lb = lb + lb_l
     return enc.ln_f(x), macs, lb / len(enc.blocks)
