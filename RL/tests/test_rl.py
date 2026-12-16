@@ -162,3 +162,28 @@ def test_training_iteration_runs():
     ro.adv, ro.ret = gae(ro.signals, ro.values, cfg.ppo.varpi)
     stats = algo.update(ro, pid.mu, pid.nu, cfg.n_tasks)
     assert all(math.isfinite(v) for v in stats.values())
+
+
+def test_dense_ffn_equals_sparse_dispatch():
+    """moe.dense_experts gives the same FFN output and MACs as the token-dispatch path."""
+    import torch.nn as nn
+    from RL.backends.moe_forward import ffn_forward
+    torch.manual_seed(0)
+    D, h = 16, [4, 8, 16, 32]
+
+    class FFN(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.norm, self.router, self.topk = nn.LayerNorm(D), nn.Linear(D, len(h)), 2
+            self.experts = nn.ModuleList(nn.Sequential(nn.Linear(D, w), nn.GELU(), nn.Linear(w, D)) for w in h)
+            self.resid_dropout = nn.Identity()
+
+    ffn = FFN().eval()
+    B, T = 5, 7
+    x, pad = torch.randn(B, T, D), (torch.rand(B, T) > 0.2).float()
+    lam = torch.linspace(-4, 4, B)
+    hh = torch.tensor(h, dtype=torch.float32)
+    with torch.no_grad():
+        ys, ms, _ = ffn_forward(ffn, x, pad, lam, hh, hh / hh[-1], D, dense=False)
+        yd, md, _ = ffn_forward(ffn, x, pad, lam, hh, hh / hh[-1], D, dense=True)
+    assert torch.allclose(ys, yd, atol=1e-5) and torch.equal(ms, md)

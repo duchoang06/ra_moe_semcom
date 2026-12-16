@@ -267,7 +267,8 @@ class MoEBackend:
     # ------------------------------------------------------------------ forward
     def encode(self, t: str, x, pad, mod, lam):
         """Semantic encoder from X^(0) with per-sample prices. lam [B, L]. Returns features, FFN MACs [B]."""
-        f, macs, _ = mf.encode(self.model, self.rcfg, t, x, pad, mod, lam, self.h, self.h_tilde, self.sys.d)
+        f, macs, _ = mf.encode(self.model, self.rcfg, t, x, pad, mod, lam, self.h, self.h_tilde, self.sys.d,
+                               dense=self.cfg.moe.dense_experts)
         return f, macs
 
     def channel(self, s, snr_lin):

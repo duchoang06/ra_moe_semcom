@@ -136,7 +136,8 @@ class MoEBackendConfig:
     cache_dir: str = "runs/cache_moe"                  # cached embedder outputs (gitignored)
     cache_tag: str = ""                                # cache name; "" = checkpoint name. Checkpoints with the
                                                        # same frozen embedders can share one cache (e.g. moe_248M)
-    max_batch: int = 64                                # largest forward batch
+    max_batch: int = 256                               # largest forward batch
+    dense_experts: bool = True                         # run all FFN experts densely (same output, fewer GPU syncs)
     num_workers: int = 4                               # data loading workers while building the cache
 
 
