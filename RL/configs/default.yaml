@@ -32,6 +32,7 @@ system:
   P_max_range: [0.1, 0.2]
   eps_range: [0.05, 0.15]
   E_bat_factor_range: [1.5, 3.0]    # E_bat = factor * T * e_min
+  include_embedder: false           # embedder workload left out of E_u, battery and delay (fixed offset)
   resample_static: false            # fixed set of U devices (per-device constraints are then exact)
   static_seed: 1234
 
@@ -40,13 +41,24 @@ model:                        # from pretrained/config.py and the channel expert
   L: 4
   h: [256, 512, 1024, 2048]
   K: 2
-  k: [48, 64, 96, 192]
-  comp_macs_per_token: [1178139, 1179648, 1177632, 1178665]
-  dec_macs_per_token: [1178139, 1179648, 1177632, 1178665]
+  k: [4, 8, 16, 32]           # moe backend reads k_j and the MACs from the checkpoint
+  comp_macs_per_token: [1177342, 1176637, 1178816, 1177523]
+  dec_macs_per_token: [1177342, 1176637, 1178816, 1177523]
 
 tasks:                        # order = task index (as in pretrained RunConfig.task_selection)
+  # probs: 6-task (img_rec, img_cls, vqa, txt_rec, txt_cls, vid_cls) = (0.103, 0.034, 0.632, 0.127, 0.042, 0.063)
+  # renormalized over the 4 tasks by 0.840 (as in pretrained/configs/smallk_snr10_awgn_imgrec.yaml)
+  - name: img_rec
+    prob: 0.1226
+    Q_min: 0.75               # PLACEHOLDER, SSIM
+    N_range: [196, 196]
+    D_max_range: [0.12, 0.35] # PLACEHOLDER [s]
+    L_dl: 24576               # PLACEHOLDER: 32 x 32 RGB at 8 bits, if the image is returned to the device
+    emb_macs_per_token: 30.9e+6   # ViT blocks 1-4 + projection, / 196
+    head_macs: 462.4e+6       # MLP head 768-1536-768 on 196 tokens
+    sem_macs_per_token: 0.0
   - name: vqa
-    prob: 0.858
+    prob: 0.7524
     Q_min: 0.40               # PLACEHOLDER
     N_range: [207, 230]       # surrogate only; the moe backend uses the real token counts
     D_max_range: [0.12, 0.35] # PLACEHOLDER [s]
@@ -55,8 +67,8 @@ tasks:                        # order = task index (as in pretrained RunConfig.t
     head_macs: 5.0e+6
     sem_macs_per_token: 0.0
   - name: txt_cls
-    prob: 0.057
-    Q_min: 0.84               # PLACEHOLDER
+    prob: 0.0500
+    Q_min: 0.82               # PLACEHOLDER
     N_range: [5, 66]
     D_max_range: [0.10, 0.30]
     L_dl: 1
@@ -64,7 +76,7 @@ tasks:                        # order = task index (as in pretrained RunConfig.t
     head_macs: 2.0e+6
     sem_macs_per_token: 0.0
   - name: vid_cls
-    prob: 0.085
+    prob: 0.0750
     Q_min: 0.76               # PLACEHOLDER
     N_range: [60, 150]
     D_max_range: [0.10, 0.30]
@@ -74,7 +86,7 @@ tasks:                        # order = task index (as in pretrained RunConfig.t
     sem_macs_per_token: 0.0
 
 norm:
-  E_ref: 0.5
+  E_ref: 0.1                  # about the total energy of one epoch without the embedders
   D_ref: 0.3
   G_ref: 1.0e-11
   emac_ref: 2.0e-12
@@ -82,24 +94,27 @@ norm:
   P_ref: 0.2
   eps_ref: 0.1
 
-surrogate:
+surrogate:                    # rough fit to moe_smallk_snr10_awgn_imgrec_l4_ft (docs/experiments.md, 2026-12-16)
   router_bias: [0.0, 0.0, 0.0, 0.0]
   router_std: 1.0
-  floor: [0.0, 0.5, 0.5]
-  top: [0.47, 0.89, 0.81]
-  drop_j: [[0.04, 0.025, 0.01, 0.0], [0.02, 0.01, 0.005, 0.0], [0.02, 0.01, 0.005, 0.0]]
-  snr50_dB: [[6.0, 4.0, 2.0, 0.0], [2.0, 0.0, -2.0, -4.0], [2.0, 0.0, -2.0, -4.0]]
-  width_dB: [2.5, 2.5, 2.5]
-  fid_drop: [0.06, 0.04, 0.05]
+  floor: [0.15, 0.0, 0.5, 0.29]
+  top: [0.87, 0.44, 0.85, 0.785]
+  drop_j: [[0.07, 0.04, 0.02, 0.0], [0.01, 0.005, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0]]
+  snr50_dB: [[1.0, -1.0, -3.0, -5.0], [-5.0, -5.5, -6.0, -6.0], [-16.0, -17.0, -19.0, -23.0], [-7.5, -8.0, -10.0, -12.0]]
+  width_dB: [4.0, 1.5, 2.0, 1.0]
+  fid_drop: [0.015, 0.06, 0.01, 0.005]
+  continuous: [true, false, false, false]   # img_rec: s = SSIM-like continuous score
+  cont_noise: 0.05
 
 moe:
   pretrained_dir: pretrained            # from a worktree: /home/necphy/duc_sr/ra_moe_semcom/pretrained
-  checkpoint: checkpoints/moe_248M.pth  # relative to pretrained_dir
-  splits: {vqa: validation, txt_cls: validation, vid_cls: test}
-  pool_size: {vqa: 25000, txt_cls: 0, vid_cls: 0}   # 0 = whole split
+  checkpoint: checkpoints/moe_smallk_snr10_awgn_imgrec_l4_ft_20261216_004648.pth  # relative to pretrained_dir
+  splits: {img_rec: test, vqa: validation, txt_cls: validation, vid_cls: test}
+  pool_size: {img_rec: 2000, vqa: 25000, txt_cls: 0, vid_cls: 0}   # 0 = whole split
   eval_fraction: 0.2
   pool_seed: 0
   cache_dir: runs/cache_moe
+  cache_tag: ""                         # "" = checkpoint name; checkpoints with the same frozen embedders can share a cache
   max_batch: 64
   num_workers: 4
 

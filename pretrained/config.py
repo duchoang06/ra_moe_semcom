@@ -31,6 +31,24 @@ class RunConfig:
     fading: str = 'none'  # options: 'none', 'rayleigh', 'rician'
     rician_k: float = 3.0 
 
+    # Training switches (defaults reproduce the original moe_248M run).
+    # channel_curriculum=False trains (and evaluates) at the fixed snr_dB and fading above.
+    channel_curriculum: bool = True
+    # freeze_embedders=True freezes every BERT and ViT layer (kept in eval mode); the
+    # projections after them and the MOSEI feature projectors stay trainable.
+    freeze_embedders: bool = False
+    seed: int = -1                # < 0: no fixed seed
+    eval_every: int = 5           # epochs between evaluations
+    data_dir: str = './data'
+    ckpt_dir: str = './checkpoints'
+    ckpt_name: str = 'moe_60M_fixedconfig'
+    interim_ckpt_dir: str = ''    # if set, a checkpoint is saved there at every evaluation
+    init_checkpoint: str = ''     # if set, start from this state dict (fine-tuning)
+    init_strict: bool = True      # False: load only matching tensors (new modules start fresh)
+    lr: float = 1e-4              # peak AdamW learning rate
+    warmup_frac: float = 0.1      # linear warmup over this fraction of all steps, then cosine decay
+    min_lr_ratio: float = 0.5     # cosine decays to min_lr_ratio * lr
+
     def __post_init__(self):
         pass 
 
@@ -65,9 +83,22 @@ class ModelConfig:
     dropout: float = 0.1
 
     channel_router_dims: list = field(default_factory=lambda: []) 
+    # Real channel dims per token of the channel experts (k_j = dim / 2 complex symbols).
+    # Empty -> [d/8, d/6, d/4, d/2] = [96, 128, 192, 384] for d_model=768 (moe_248M).
+    channel_dims: list = field(default_factory=lambda: [])
     n_tasks: int = 3
 
     max_seq_len: int = 512
+
+    # Peak-to-peak pixel range for the img_rec PSNR. The ViT processor maps pixels to [-1, 1]
+    # (mean 0.5, std 0.5), so 2.0 is the correct value; 1.0 (old default) reports PSNR 6.02 dB too low.
+    max_pixel_val: float = 1.0
+
+    # img_rec from an intermediate ViT layer: 0 = last layer (as before); l > 0 = output of ViT block l (frozen),
+    # with its own projection, and only blocks 1..l are run for img_rec requests.
+    img_rec_vit_layer: int = 0
+    # img_rec head: 0 = one Linear per token (as before); h > 0 = MLP Linear(d, h) -> GELU -> Linear(h, 3*P*P)
+    img_rec_head_hidden: int = 0
 
     # image size
     img_size: int = 224
@@ -137,5 +168,8 @@ class ModelConfig:
             # ~2/3 of [d/2, d, 2d, 4d]; for d_model=768 -> [256, 512, 1024, 2048]
             self.hmoe_expert_hiddens = [self.d_model // 3, 2 * self.d_model // 3, 4 * self.d_model // 3, 8 * self.d_model // 3]
             
-        self.channel_router_dims = [self.d_model // 8, self.d_model // 6, self.d_model // 4, self.d_model // 2]
+        if self.channel_dims:
+            self.channel_router_dims = list(self.channel_dims)
+        else:
+            self.channel_router_dims = [self.d_model // 8, self.d_model // 6, self.d_model // 4, self.d_model // 2]
         # self.channel_router_dims = [self.d_model // 2]

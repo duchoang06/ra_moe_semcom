@@ -1,0 +1,30 @@
+# Fine-tune of moe_smallk_snr10_awgn_imgrec: img_rec reads ViT block 4 (frozen) through its own projection,
+# with an MLP patch head, a larger img_rec loss weight and more img_rec steps.
+# Run from inside pretrained/:  python -u main.py --config configs/smallk_snr10_awgn_imgrec_l4_ft.yaml
+# Probe (RL/analysis/imgrec_probe.py): ViT block 12 allows about 15 dB PSNR, block 4 about 32 dB.
+model:
+  n_tasks: 4
+  channel_dims: [8, 16, 32, 64]     # k_j = [4, 8, 16, 32]
+  max_pixel_val: 2.0
+  img_rec_vit_layer: 4              # new: rec_projection starts fresh
+  img_rec_head_hidden: 1536         # new: MLP head 768 -> 1536 -> 768 starts fresh
+  img_rec_loss_weight: 10.0         # MSE ~0.06 vs CE ~0.3-3
+run:
+  init_checkpoint: /home/necphy/duc_sr/ra_moe_semcom/pretrained/checkpoints/moe_smallk_snr10_awgn_imgrec_20261215_134005.pth
+  init_strict: false                # the img_rec head changes shape; everything else is loaded
+  task_selection: [img_rec, vqa, txt_cls, vid_cls]
+  sample_task_probs: [0.50, 0.38, 0.05, 0.07]   # img_rec 0.12 -> 0.50
+  channel_curriculum: false
+  snr_dB: 10.0
+  fading: none
+  freeze_embedders: true
+  num_epochs: 20
+  steps_per_epoch: 1000
+  eval_every: 4
+  lr: 5.0e-5
+  warmup_frac: 0.05
+  min_lr_ratio: 0.1
+  seed: 2027
+  data_dir: /home/necphy/duc_sr/ra_moe_semcom/pretrained/data
+  ckpt_dir: /home/necphy/duc_sr/ra_moe_semcom/pretrained/checkpoints
+  ckpt_name: moe_smallk_snr10_awgn_imgrec_l4_ft

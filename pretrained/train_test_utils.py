@@ -133,7 +133,9 @@ def train_step(
 
     # loss = loss_task + cfg.attn_lb_weight*aux_loss.get("attn_lb", 0) + cfg.ffn_mod_lb_weight*aux_loss.get("ffn_mod_lb", 0) + cfg.ffn_compute_weight*aux_loss.get("ffn_compute", 0) + cfg.ffn_align_weight*aux_loss.get("ffn_align", 0) + cfg.shared_router_lb_weight*aux_loss.get("shared_router_lb", 0)
 
-    loss = loss_task + cfg.se_ffn_lb_weight*aux_loss.get("se_ffn_lb", 0) + channel_bw_weight_loss*aux_loss.get("ce_router_lb", 0)
+    # img_rec MSE (~0.06) is far smaller than the CE losses (~0.3-3); img_rec_loss_weight rescales it (default 1.0)
+    task_w = getattr(cfg, "img_rec_loss_weight", 1.0) if task_name == "img_rec" else 1.0
+    loss = task_w * loss_task + cfg.se_ffn_lb_weight*aux_loss.get("se_ffn_lb", 0) + channel_bw_weight_loss*aux_loss.get("ce_router_lb", 0)
 
 
     # loss = final_loss_scaler(task_name, loss)
@@ -156,8 +158,15 @@ def train_step(
 
 
 @torch.no_grad()
-def eval_step(model, task_name, input_batch, cfg, device):
+def eval_step(model, task_name, input_batch, cfg, device, snr=None, fading=None):
     model.eval()
+
+    # snr / fading None -> the model's forward defaults (15 dB, AWGN)
+    chan_kwargs = {}
+    if snr is not None:
+        chan_kwargs['snr'] = snr
+    if fading is not None:
+        chan_kwargs['fading'] = fading
 
     out = model(
         input_batch.get("vision_tokens", None),
@@ -165,6 +174,7 @@ def eval_step(model, task_name, input_batch, cfg, device):
         input_batch.get("audio_tokens", None),
         task_name=task_name,
         attn_mask=input_batch.get("attn_mask", None),
+        **chan_kwargs,
     )
 
     logits = out["logits"]
@@ -318,7 +328,7 @@ def eval_step(model, task_name, input_batch, cfg, device):
     }
 
 
-def eval_epoch(model, test_loaders, cfg, device, max_batches=None, eval_steps=100):
+def eval_epoch(model, test_loaders, cfg, device, max_batches=None, eval_steps=100, snr=None, fading=None):
     model.eval()
     stats_agg = {}
     batcher = StepBasedMultiTaskBatcher(test_loaders)
@@ -336,7 +346,7 @@ def eval_epoch(model, test_loaders, cfg, device, max_batches=None, eval_steps=10
                 for k, v in input_batch.items()
             }
 
-            out_stats = eval_step(model, task_name, input_batch, cfg, device)
+            out_stats = eval_step(model, task_name, input_batch, cfg, device, snr=snr, fading=fading)
 
             if task_name not in stats_agg:
                 stats_agg[task_name] = {

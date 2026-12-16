@@ -416,7 +416,8 @@ class SimpleSemanticDecoder(nn.Module):
         self.task_output_dims = cfg.task_output_dims
         head_builders = {
             'img_cls': lambda: ImageClassificationHead(cfg.d_model, self.task_output_dims['img_cls']),
-            'img_rec': lambda: ImageReconstructionHead(d_model=cfg.d_model, img_size=cfg.img_size, patch_size=cfg.patch_size),
+            'img_rec': lambda: ImageReconstructionHead(d_model=cfg.d_model, img_size=cfg.img_size, patch_size=cfg.patch_size,
+                                                       hidden=getattr(cfg, 'img_rec_head_hidden', 0)),
             'txt_cls': lambda: TextClassificationHead(cfg.d_model, self.task_output_dims['txt_cls']),
             'txt_rec': lambda: TextReconstructionHead(cfg.d_model, self.task_output_dims['txt_rec']),
             'vqa':     lambda: VQAHead(cfg.d_model, self.task_output_dims['vqa']),

@@ -47,6 +47,14 @@ From a git worktree, `pretrained/data` and `pretrained/checkpoints` are empty: s
   training and 20% for evaluation (`moe.eval_fraction`). The VQA pool is 25,000 requests by default.
 - N_u counts valid tokens. W_emb is analytic (ViT-B/16 and BERT-base linear layers + attention).
   The score is 1{top-1 = label}, as in the pretraining eval.
+- img_rec (since 2026-12-16): CIFAR-10 test images (pool 2,000), score s = SSIM of the reconstruction
+  (`backends/metrics.py`, Gaussian window 11 / 1.5, on [0, 1] images at 224 x 224). SSIM is the img_rec
+  quality everywhere (Duc's decision), although the model trains with MSE. The target image is cached with
+  X^(0). N_u = 196; W_emb counts ViT blocks 1-4 only (6.05 GMACs), since img_rec reads ViT block 4.
+- Default model: `moe_smallk_snr10_awgn_imgrec_l4_ft_20261216_004648.pth` (4 tasks, k_j = 4/8/16/32). The
+  pretrained/ code is imported from this checkout; `moe.pretrained_dir` only locates data/ and checkpoints/.
+- PLACEHOLDERS for img_rec in default.yaml: Q_min 0.75 (SSIM), L_dl 24,576 bits (32 x 32 RGB returned to the
+  device), D_max range as VQA. The surrogate is refit to the new model, with a continuous img_rec score.
 - Each device gets its own SNR gamma_u = p_u G_u / (N0 b_u). The channel uses fading 'none' at that SNR,
   which equals Rayleigh + ZF at gamma_u.
 - Speed on the shared GPU: about 1.7 s for one epoch of 320 requests. At the default size
@@ -117,3 +125,20 @@ Without it, a VQA request's compute (about 10 mJ) and its transmit energy (up to
 
 Note: MOSEI requests always have 150 token positions (3 x 50, zero-padded). The model computes and transmits all
 150, but N_u counts only the valid ones (48 in the example above), so its workload is undercounted about 3x.
+
+## Stage-1 fine-tune with smaller k_j (`RL/finetune.py`, 2026-12-15)
+
+Decided with Duc: leave the embedder out of E_u (`system.include_embedder: false`), and retrain with smaller
+compression experts so SNR and k_j matter. `RL/configs/finetune_smallk.yaml`:
+- starts from `moe_248M.pth`; new compression/decompression experts with 8/16/32/64 real dims per token
+  (k_j = 4/8/16/32 complex symbols), freshly initialized, built with the same rule as pretraining;
+- embedders fully frozen (so the RL's cached embedder outputs stay valid: run the RL with
+  `moe.cache_tag=moe_248M`); MoE encoder, embeddings, channel experts and heads are trained;
+- first 2,000 steps train only the new channel experts, then everything else joins (lr 5e-5, new parts 3e-4);
+- random prices: per sample and layer, 0 with probability 0.3, else U(-4, 4); load balancing as in pretraining;
+- SNR curriculum kept, but per sample and applied as the post-equalization SNR (AWGN):
+  U(10, 20) dB for the first 20% of epochs, lower bound falling to -15 dB by 50%, then U(-15, 20);
+- 15 epochs x 1,000 steps, batch 64, about 0.43 s per step (about 2 h), 7.5 GB GPU.
+
+The RL backend reads the channel widths from the checkpoint and overrides k_j and the compression MACs;
+set `model.k` in the config to the same values to keep the config readable.

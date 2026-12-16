@@ -70,6 +70,9 @@ class SystemConfig:
     eps_range: list = field(default_factory=lambda: [0.05, 0.15])        # eps_u
     # E_u^bat = factor * T * e_min_u, factor ~ U(range). The paper needs factor >= 1.
     E_bat_factor_range: list = field(default_factory=lambda: [1.5, 3.0])
+    # False: the modality embedders' workload W_emb is left out of W_u (energy, battery and delay). It does
+    # not depend on any decision, so this equals a fixed offset on E_bat and D_max (Duc, 2026-12-15).
+    include_embedder: bool = False
     resample_static: bool = True       # True: new devices at every trajectory; False: fixed devices (seeded)
     static_seed: int = 1234            # seed of the fixed devices when resample_static is False
 
@@ -93,20 +96,26 @@ class SurrogateConfig:
     Routing: router probabilities omega = softmax(logits), logits ~ N(router_bias, router_std^2)
     per token and layer, then the real cost-penalized top-K rule (spec §4.1).
     Quality q = floor + (top - drop_j - fid_drop*(1 - ffn_frac) - floor) * sigmoid((snr_dB - snr50_j)/width),
-    score s ~ Bernoulli(q). ffn_frac in [0, 1] is the realized FFN workload between its min and max.
+    score s ~ Bernoulli(q), or s = q + N(0, cont_noise^2) for a continuous score (img_rec SSIM).
+    ffn_frac in [0, 1] is the realized FFN workload between its min and max.
+    Defaults: rough fit to moe_smallk_snr10_awgn_imgrec_l4_ft (img_rec, vqa, txt_cls, vid_cls).
     """
     router_bias: list = field(default_factory=lambda: [0.0, 0.0, 0.0, 0.0])
     router_std: float = 1.0
-    floor: list = field(default_factory=lambda: [0.0, 0.5, 0.5])         # per task
-    top: list = field(default_factory=lambda: [0.47, 0.89, 0.81])        # per task
-    drop_j: list = field(default_factory=lambda: [[0.04, 0.025, 0.01, 0.0],
-                                                 [0.02, 0.01, 0.005, 0.0],
-                                                 [0.02, 0.01, 0.005, 0.0]])  # [task][j]
-    snr50_dB: list = field(default_factory=lambda: [[6.0, 4.0, 2.0, 0.0],
-                                                   [2.0, 0.0, -2.0, -4.0],
-                                                   [2.0, 0.0, -2.0, -4.0]])  # [task][j]
-    width_dB: list = field(default_factory=lambda: [2.5, 2.5, 2.5])
-    fid_drop: list = field(default_factory=lambda: [0.06, 0.04, 0.05])
+    floor: list = field(default_factory=lambda: [0.15, 0.0, 0.5, 0.29])   # per task
+    top: list = field(default_factory=lambda: [0.87, 0.44, 0.85, 0.785])  # per task
+    drop_j: list = field(default_factory=lambda: [[0.07, 0.04, 0.02, 0.0],
+                                                 [0.01, 0.005, 0.0, 0.0],
+                                                 [0.0, 0.0, 0.0, 0.0],
+                                                 [0.0, 0.0, 0.0, 0.0]])  # [task][j]
+    snr50_dB: list = field(default_factory=lambda: [[1.0, -1.0, -3.0, -5.0],
+                                                   [-5.0, -5.5, -6.0, -6.0],
+                                                   [-16.0, -17.0, -19.0, -23.0],
+                                                   [-7.5, -8.0, -10.0, -12.0]])  # [task][j]
+    width_dB: list = field(default_factory=lambda: [4.0, 1.5, 2.0, 1.0])
+    fid_drop: list = field(default_factory=lambda: [0.015, 0.06, 0.01, 0.005])
+    continuous: list = field(default_factory=lambda: [True, False, False, False])  # per task; [] = all Bernoulli
+    cont_noise: float = 0.05
 
 
 @dataclass
@@ -118,12 +127,15 @@ class MoEBackendConfig:
     the compression expert, the channel (with each device's SNR) and the task head run live.
     """
     pretrained_dir: str = "pretrained"                 # folder with config.py, data/ and checkpoints/
-    checkpoint: str = "checkpoints/moe_248M.pth"       # relative to pretrained_dir
-    splits: dict = field(default_factory=lambda: {"vqa": "validation", "txt_cls": "validation", "vid_cls": "test"})
-    pool_size: dict = field(default_factory=lambda: {"vqa": 25000, "txt_cls": 0, "vid_cls": 0})  # 0 = all
+    checkpoint: str = "checkpoints/moe_smallk_snr10_awgn_imgrec_l4_ft_20261216_004648.pth"  # rel. to pretrained_dir
+    splits: dict = field(default_factory=lambda: {"img_rec": "test", "vqa": "validation", "txt_cls": "validation",
+                                                  "vid_cls": "test"})
+    pool_size: dict = field(default_factory=lambda: {"img_rec": 2000, "vqa": 25000, "txt_cls": 0, "vid_cls": 0})  # 0 = all
     eval_fraction: float = 0.2                         # part of each pool kept for evaluating the policy
     pool_seed: int = 0
     cache_dir: str = "runs/cache_moe"                  # cached embedder outputs (gitignored)
+    cache_tag: str = ""                                # cache name; "" = checkpoint name. Checkpoints with the
+                                                       # same frozen embedders can share one cache (e.g. moe_248M)
     max_batch: int = 64                                # largest forward batch
     num_workers: int = 4                               # data loading workers while building the cache
 

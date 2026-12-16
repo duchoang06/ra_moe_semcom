@@ -5,6 +5,90 @@ Newest first. One entry per run: date, command/config, checkpoint, log, headline
 The pretraining eval accuracies below are at AWGN, 15 dB, with a random channel width per batch
 (see code_overview.md, Gaps vs spec (b)).
 
+## 2026-12-16: img_rec from ViT block 4, fine-tune (`runs/20261215-2207_ft-imgrec-l4`, tmux `rl-ft-imgrec-l4`)
+- Probe first (`python -m RL.analysis.imgrec_probe`, `runs/analysis/imgrec_probe.json`): reconstruction from frozen ViT
+  features, 4000 train / 1000 test CIFAR-10 images, no MoE, no channel. Test PSNR linear / MLP head: block 2 31.4/37.8,
+  block 4 26.0/31.6, block 6 17.3/25.7, block 8 14.4/22.0, block 12 (used before) 13.0/15.2 dB. The last layer was the limit.
+- From `pretrained/`: `python -u main.py --config configs/smallk_snr10_awgn_imgrec_l4_ft.yaml` (moe_env), seed 2027. Init from
+  moe_smallk_snr10_awgn_imgrec (non-strict: new img_rec projection from ViT block 4 and MLP head 768-1536-768 start fresh),
+  img_rec_loss_weight 10, task probs img_rec/vqa/txt_cls/vid_cls 0.50/0.38/0.05/0.07, 20 x 1000 steps, lr 5e-5 (5% warmup,
+  cosine to 10%), same channel setup (k_j 4/8/16/32, 10 dB AWGN, frozen BERT/ViT). 56.1M trainable. 2 h 10 min on the shared
+  GPU, 8.9 GB with PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True.
+- Log: `pretrained/log/moe_smallk_snr10_awgn_imgrec_l4_ft_20261216_004628.log`.
+- Checkpoint: `pretrained/checkpoints/moe_smallk_snr10_awgn_imgrec_l4_ft_20261216_004648.pth` (+ `.config.json`).
+- Training eval at 10 dB: img_rec PSNR 28.28 dB (was 18.06), VQA 42.58%, SST-2 84.76%, MOSEI 78.15%.
+- `eval_checkpoint --batches 60`, `eval_snr_k_lam.json` in the run folder. img_rec SSIM at -10 / -5 / 0 / 5 / 10 / 20 dB:
+  k4 0.24/0.33/0.48/0.67/0.79/0.86, k8 0.34/0.44/0.59/0.74/0.82/0.87, k16 0.42/0.53/0.67/0.78/0.84/0.87,
+  k32 0.48/0.60/0.72/0.81/0.85/0.87. PSNR at 0 dB: 16.7/20.0/22.8/24.9 dB (k4..k32); at 20 dB 29.7-30.7 dB.
+- VQA 0.43-0.44 from 5 dB up, 0.36-0.41 at 0 dB (k4..k32), 0.24-0.27 at -5. SST-2 0.85 from -5 dB up; at -15 dB k4 0.71,
+  k32 0.84. MOSEI 0.78 from -5 dB up; at -10 dB k4 0.30, k16 0.60, k32 0.74 (0.29 = all negative below).
+- Prices (10 dB, lambda -4 / 0 / +4): img_rec k32 SSIM 0.845/0.852/0.838, VQA k16 0.42/0.44/0.38, SST-2 and MOSEI flat;
+  FFN workload 3.7/2.3/0.9 GMACs.
+- Takeaway: img_rec now has a wide, smooth range that depends on both SNR and k_j, and the larger experts help every task at
+  low SNR. img_rec runs only 4 of the 12 ViT blocks, so its embedder cost is a third of VQA's.
+
+## 2026-12-15: pretraining from scratch with img_rec added (`runs/20261215-1322_pretrain-smallk-imgrec`, tmux `rl-pretrain-imgrec`)
+- From `pretrained/`: `python -u main.py --config configs/smallk_snr10_awgn_imgrec.yaml` (moe_env), seed 2026. Same setup as
+  the 3-task run below (k_j = 4/8/16/32, fixed 10 dB AWGN, frozen BERT/ViT, 60 x 1000 steps) plus img_rec (CIFAR-10).
+  Tasks img_rec/vqa/txt_cls/vid_cls with probs 0.1226/0.7524/0.0500/0.0750 (6-task probs renormalized by 0.840), n_tasks 4,
+  PSNR peak 2.0 (images in [-1, 1]). 53.7M trainable / 249.6M total. 7 h 47 min because the GPU was shared at 100%
+  (2 min per epoch alone, up to 12 with others); 12.0 GB GPU memory.
+- Log: `pretrained/log/moe_smallk_snr10_awgn_imgrec_20261215_133944.log`.
+- Checkpoint: `pretrained/checkpoints/moe_smallk_snr10_awgn_imgrec_20261215_134005.pth`, with `.config.json` next to it.
+- Training eval at 10 dB: VQA 41.02%, SST-2 82.58%, MOSEI 77.82%, img_rec PSNR 18.06 dB (18.34 at epoch 55).
+- `python -m RL.analysis.eval_checkpoint ... --batches 60` (3840 img_rec / 3840 VQA / 872 SST-2 / 3840 MOSEI), output
+  `eval_snr_k_lam.json`. img_rec score = SSIM. SSIM at -10 / -5 / 0 / 5 / 10 / 20 dB:
+  k4 0.18/0.24/0.33/0.43/0.48/0.52, k8 0.19/0.25/0.34/0.43/0.48/0.51, k16 0.20/0.26/0.35/0.44/0.50/0.54,
+  k32 0.20/0.26/0.36/0.46/0.53/0.57; PSNR k4 13.0 -> 18.3 dB, k32 14.6 -> 18.9 dB. Smooth in SNR and monotone in k_j.
+- VQA k8 0.07/0.28/0.38/0.41/0.41/0.41 (k32 0.05/0.31/0.39/0.40/0.40/0.40). SST-2 0.81-0.83 from -10 dB up (0.68-0.77 at
+  -20). MOSEI 0.78 from -10 dB up; k4/k8 fall to 0.57/0.47 at -15 dB, k32 stays 0.78.
+- Prices (10 dB, lambda -4 / 0 / +4): img_rec k32 SSIM 0.524/0.527/0.507, VQA k8 0.385/0.410/0.360; FFN workload
+  3.7/2.3/0.9 GMACs (img_rec).
+- Takeaway: img_rec gives the smooth, k_j-monotone quality curve that the classification tasks lack. Its ceiling is low
+  (SSIM 0.57, PSNR 19 dB): frozen ViT features, a linear patch head and only 12% of the training steps.
+
+## 2026-12-15: why SST-2 and MOSEI are flat in SNR (no training)
+- Script: `python -m RL.analysis.flat_tasks_probe <checkpoint> 80` (872 SST-2 / 4643 MOSEI test requests), on
+  moe_smallk_snr10_awgn and moe_248M.
+- No leak around the channel: with the features shuffled across the batch (own pad mask kept) accuracy falls to
+  chance (SST-2 0.51-0.53, MOSEI 0.60 = 0.71^2 + 0.29^2); length vs label correlation 0.02.
+- The channel does carry the label, it just needs very few bits: accuracy reaches the prior only at very low SNR.
+  smallk, k4 / k32: SST-2 0.83 / 0.84 at 0 dB, 0.56 / 0.84 at -10, 0.49 / 0.74 at -20; MOSEI 0.79 / 0.79 at -20,
+  0.60 / 0.78 at -30, 0.48 / 0.71 at -40. Shannon: 1 bit over n complex symbols needs SNR about ln2/n, i.e.
+  -21 dB (SST-2, 23 tokens x 4) to -38 dB (MOSEI, 150 positions x 32); the cliffs sit about 10 dB above that.
+- The ceilings (SST-2 0.84 with frozen BERT, MOSEI 0.79 with the GloVe/FACET/COVAREP features) come from the
+  semantic encoder, not the channel. MOSEI also transmits its padded positions (150 sent, 74 valid on average).
+
+## 2026-12-15: pretraining from scratch, smaller k_j, fixed 10 dB AWGN (`runs/20261215-0649_pretrain-smallk`, tmux `rl-pretrain-smallk`)
+- From `pretrained/`: `python -u main.py --config configs/smallk_snr10_awgn.yaml` (moe_env), seed 2026, 60 epochs x 1000
+  steps, 2 h 9 min, peak GPU 10.9 GB. k_j = 4/8/16/32 (channel dims 8/16/32/64), SNR fixed at 10 dB AWGN for training and
+  eval, every BERT and ViT layer frozen (projections and MOSEI projectors trainable), no random prices. 53.1M trainable /
+  249.0M total parameters. Everything else as moe_248M.
+- Log: `pretrained/log/moe_smallk_snr10_awgn_20261215_064928.log`.
+- Checkpoint: `pretrained/checkpoints/moe_smallk_snr10_awgn_20261215_064941.pth` (interim ep5..ep60 in the run folder).
+- Training eval at 10 dB (random expert per batch): VQA 40.53%, SST-2 83.74%, MOSEI 78.92% (moe_248M: 43.04 / 87.30 / 79.68).
+  VQA was still rising slowly (40.23% at epoch 55).
+- `python -m RL.analysis.eval_checkpoint` (6400 VQA / 872 SST-2 / 4643 MOSEI test requests, per-sample AWGN SNR),
+  output `eval_snr_k_lam.json` in the run folder. Accuracy at lambda = 0, -10 / -5 / 0 / 5 / 10 / 20 dB:
+  VQA k4 0.00/0.11/0.33/0.40/0.41/0.41, k8 0.00/0.23/0.37/0.40/0.41/0.41, k16 0.01/0.18/0.34/0.39/0.40/0.40,
+  k32 0.01/0.10/0.35/0.38/0.39/0.39. SST-2 at -15 / -10 dB: k4 0.49/0.57, k8 0.82/0.84, k16 0.67/0.82, k32 0.83/0.84;
+  0.83-0.84 from -5 dB up. MOSEI 0.77-0.79 at every SNR and k.
+- Prices (10 dB), VQA accuracy at lambda -4 / -2 / 0 / 2 / 4 for k8: 0.35/0.39/0.41/0.37/0.35; encoder FFN workload
+  3.84/3.82/2.37/0.97/0.96 GMACs. SST-2 0.84 -> 0.80-0.83 at lambda = 4; MOSEI flat.
+- Takeaway: quality now depends on SNR (VQA falls below 5 dB and is useless at -10 dB) and on the price. But a larger
+  k_j does not give higher quality: k32 is the worst for VQA at every SNR, and SST-2 is not monotone in k.
+
+## 2026-12-15: fine-tune with smaller k_j (`runs/20261215-0233_ft-smallk`, tmux `rl-ft-smallk`)
+- `python -m RL.finetune --config RL/configs/finetune_smallk.yaml`: from moe_248M, k_j = 4/8/16/32, embedders frozen,
+  random prices, per-sample SNR curriculum down to -15 dB, 15 epochs x 1000 steps, seed 0. 87 min, peak GPU 7.7 GB.
+- Checkpoint: `runs/20261215-0233_ft-smallk/checkpoints/moe_smallk_final.pth` (also ep003..ep015).
+- Final eval (1280 VQA / 872 SST-2 / 1280 MOSEI test requests, lambda = 0), accuracy at -15 / -10 / -5 / 0 / 20 dB:
+  VQA j0 0.26/0.39/0.41/0.42/0.41, j1 0.33/0.41/0.42/0.43/0.43, j2 0.41/0.42/0.42/0.43/0.42, j3 0.42/0.43/0.43/0.43/0.43.
+  SST-2 0.84-0.87 everywhere (j0 0.84 at -15 dB). MOSEI 0.80 everywhere (up from 0.75-0.78).
+- Prices: VQA at 10 dB, j3: 0.427 at lambda = -4, 0.424 at +4 (before the fine-tune: 0.45 vs 0.49 at 0).
+- Takeaway: the cliff moved up only about 5-10 dB and only for the smallest expert. The model again became
+  robust over the SNR range it was trained on, and the random-price training made it robust to the prices.
+
 ## 2026-12-15: why the model is robust to noise, and the energy breakdown (no training)
 - Script: `python -m RL.analysis.snr_robustness` (moe_tiny pools, 256 requests per task), output `runs/analysis_snr.json`;
   energy breakdown and FLOP-counter check inline (numbers in `docs/rl_code.md`).

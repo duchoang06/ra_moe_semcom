@@ -14,7 +14,8 @@ Notes on modeling choices (flagged in docs/rl_code.md):
   - N_u counts valid tokens (padding excluded), as in the paper. Requests are embedded one length at
     a time, so BERT sees no padding (in pretraining BERT ran on padded batches without a mask).
   - Score s = 1{argmax = label}: top-1 answer match for VQA, accuracy for SST-2 and MOSEI, as in
-    pretraining eval.
+    pretraining eval. img_rec: s = SSIM of the reconstruction (in [0, 1], RL/backends/metrics.py);
+    the target image (ViT-normalized, 224 x 224) is cached with X^(0).
   - The channel uses fading 'none' with snr = gamma_u, which equals Rayleigh + ZF at that SNR.
     Power normalization runs over all symbols of the padded sequence, as in pretraining.
 """
@@ -29,8 +30,9 @@ from collections import defaultdict
 import torch
 import torch.nn.functional as F
 
-from ..routing import price_topk
 from ..system import DTYPE
+from . import moe_forward as mf
+from .metrics import task_score
 
 # --- analytic MACs of the modality embedders (dominant linear layers, as in eq. workload) ---
 D_BB, FF_BB, L_BB = 768, 3072, 12          # ViT-B/16 and BERT-base
@@ -40,10 +42,11 @@ def _transformer_macs(n: int) -> float:
     return L_BB * (4 * n * D_BB ** 2 + 2 * n ** 2 * D_BB + 2 * n * D_BB * FF_BB)
 
 
-def vit_macs() -> float:
+def vit_macs(n_blocks: int = L_BB) -> float:
+    """ViT-B/16 up to block n_blocks (12 = whole model; img_rec may read an earlier block)."""
     n_patch = 196
     patch_embed = n_patch * (3 * 16 * 16) * D_BB
-    return patch_embed + _transformer_macs(n_patch + 1) + n_patch * D_BB * D_BB   # + projection
+    return patch_embed + _transformer_macs(n_patch + 1) * n_blocks / L_BB + n_patch * D_BB * D_BB   # + projection
 
 
 def bert_macs(n: int) -> float:
@@ -58,19 +61,23 @@ class MoEBackend:
     def __init__(self, cfg, system, device):
         self.cfg, self.sys, self.dev = cfg, system, device
         mc = cfg.moe
-        self.pdir = os.path.abspath(mc.pretrained_dir)
-        if self.pdir not in sys.path:
-            sys.path.insert(0, self.pdir)
-        from config import ModelConfig, RunConfig          # pretrained/config.py
-        self.mcfg, self.rcfg = ModelConfig(), RunConfig()
+        self.pdir = mf.import_pretrained(mc.pretrained_dir)
+        self.model, self.mcfg, self.rcfg = self._load_model()
         self.task_names = [t.name for t in cfg.tasks]
         for t in self.task_names:
             assert t in self.rcfg.task_selection, f"task {t} not in the pretrained model"
         assert list(self.mcfg.hmoe_expert_hiddens) == list(cfg.model.h), "model.h differs from pretrained"
         assert self.mcfg.hmoe_topk == cfg.model.K and self.mcfg.n_layers == cfg.model.L
-        assert [x // 2 for x in self.mcfg.channel_router_dims] == list(cfg.model.k), "model.k differs"
+        # k_j and the compression MACs come from the checkpoint's channel experts
+        k = [x // 2 for x in self.mcfg.channel_router_dims]
+        assert len(k) == len(cfg.model.k), "number of compression experts differs from the config"
+        comp, dec = mf.channel_macs_per_token(self.model)
+        if k != list(cfg.model.k):
+            print(f"[moe] k_j from the checkpoint {k} replace the config's {list(cfg.model.k)}", file=sys.stderr, flush=True)
+        system.k = torch.tensor(k, dtype=DTYPE, device=device)
+        system.comp_pt = torch.tensor(comp, dtype=DTYPE, device=device)
+        system.dec_pt = torch.tensor(dec, dtype=DTYPE, device=device)
 
-        self.model = self._load_model()
         self.h = torch.tensor(cfg.model.h, dtype=torch.float32, device=device)
         self.h_tilde = self.h / self.h[-1]
         self.cache = {t: self._load_or_build_cache(t) for t in self.task_names}
@@ -85,23 +92,15 @@ class MoEBackend:
 
     # ------------------------------------------------------------------ model
     def _load_model(self):
-        from base_models import MoseiEmbedder, TextEmbedder, VisionEmbedder
-        from semcom_models import MoE_SemCom
-        cfg = self.mcfg
-        ts = set(self.rcfg.task_selection)
-        vis = VisionEmbedder(output_dim=cfg.d_model) if {"img_rec", "img_cls", "vqa"} & ts else None
-        txt = TextEmbedder(output_dim=cfg.d_model) if {"txt_rec", "txt_cls", "vqa"} & ts else None
-        mos = MoseiEmbedder(output_dim=cfg.d_model) if "vid_cls" in ts else None
-        model = MoE_SemCom(cfg, self.rcfg, vis, txt, mos)
-        ck = os.path.join(self.pdir, self.cfg.moe.checkpoint)
-        sd = torch.load(ck, map_location="cpu", weights_only=False)
+        model, mcfg, rcfg, sd = mf.build_model(self.pdir, self.cfg.moe.checkpoint)
         model.load_state_dict(sd, strict=True)
         model.eval()
         for p in model.parameters():
             p.requires_grad_(False)
-        self.ckpt_stem = os.path.splitext(os.path.basename(ck))[0]
-        print(f"[moe] loaded {ck}", file=sys.stderr, flush=True)
-        return model
+        ck = self.cfg.moe.checkpoint
+        self.ckpt_stem = self.cfg.moe.cache_tag or os.path.splitext(os.path.basename(ck))[0]
+        print(f"[moe] loaded {ck}: channel dims {mcfg.channel_router_dims}", file=sys.stderr, flush=True)
+        return model, mcfg, rcfg
 
     def _move_runtime_parts(self, device):
         m = self.model
@@ -116,8 +115,12 @@ class MoEBackend:
     # ------------------------------------------------------------------ cache of X^(0)
     def _dataset(self, task):
         from transformers import BertTokenizer
-        from dataset import MOSEIDataset, SST2TextTask, VQAv2Task
+        from dataset import CIFAR10ImageTask, MOSEIDataset, SST2TextTask, VQAv2Task
         split = self.cfg.moe.splits[task]
+        if task == "img_rec":
+            assert split in ("train", "test"), "CIFAR-10 has train and test splits"
+            return CIFAR10ImageTask(os.path.join(self.pdir, "data"), train=split == "train", task="img_rec",
+                                    patch_size=self.mcfg.patch_size)
         if task == "vqa":
             tok = BertTokenizer.from_pretrained("bert-base-uncased")
             return VQAv2Task(root=os.path.join(self.pdir, "data", "vqav2"), split=split, tokenizer=tok,
@@ -150,7 +153,7 @@ class MoEBackend:
     @torch.no_grad()
     def _build_cache(self, task):
         from torch.utils.data import DataLoader
-        from dataset import batch_to_inputs, collate_text, collate_vqa, mosei_collate_fn
+        from dataset import batch_to_inputs, collate_img, collate_text, collate_vqa, mosei_collate_fn
         mc = self.cfg.moe
         ds = self._dataset(task)
         n_all = len(ds)
@@ -174,24 +177,21 @@ class MoEBackend:
             collate = (lambda b: collate_vqa(b, pad_id=0)) if task == "vqa" else (lambda b: collate_text(b, pad_id=0))
         else:
             batches = [pool[k: k + mc.max_batch] for k in range(0, len(pool), mc.max_batch)]
-            collate = mosei_collate_fn
+            collate = collate_img if task == "img_rec" else mosei_collate_fn
         loader = DataLoader(ds, batch_sampler=batches, collate_fn=collate, num_workers=mc.num_workers)
 
         enc = self.model.semantic_encoder
         enc.embedders.to(self.dev)
-        rows = {"x": [], "pad": [], "mod": [], "label": [], "N": [], "W_emb": [], "idx": []}
+        rows = {"x": [], "pad": [], "mod": [], "label": [], "N": [], "W_emb": [], "idx": [], "target": []}
+        rec_blocks = getattr(self.mcfg, "img_rec_vit_layer", 0) or L_BB
         order_iter = iter(batches)
         for bi, batch in enumerate(loader):
             ids = next(order_iter)
             inp = batch_to_inputs(batch)
-            v = inp.get("vision_tokens"); t = inp.get("text_tokens"); a = inp.get("audio_tokens")
-            mv = lambda z: z.to(self.dev) if torch.is_tensor(z) else z
             B = len(ids)
-            x, pad, mod_masks = enc._embed(mv(v), mv(t), mv(a), task, B, self.dev)
-            mod = torch.zeros(pad.shape, dtype=torch.int8, device=self.dev)
-            for name, m in mod_masks.items():
-                mod[m] = self.mcfg.active_modalities.index(name)
-            labels = inp["labels"].long()
+            x, pad, mod = mf.embed(self.model, self.mcfg, task, inp, self.dev)
+            mod = mod.to(torch.int8)
+            labels = inp["labels"] if task == "img_rec" else inp["labels"].long()
             for r in range(B):
                 rows["x"].append(x[r].half().cpu())
                 rows["pad"].append(pad[r].bool().cpu())
@@ -202,17 +202,24 @@ class MoEBackend:
                     w = vit_macs() + bert_macs(nv - 196)
                 elif task == "txt_cls":
                     w = bert_macs(nv)
+                elif task == "img_rec":
+                    w = vit_macs(rec_blocks)
                 else:
                     w = mosei_macs(self.mcfg.d_model)
                 rows["W_emb"].append(w)
-                rows["label"].append(int(labels[r]))
+                if task == "img_rec":
+                    rows["target"].append(labels[r].half().cpu())
+                    rows["label"].append(0)
+                else:
+                    rows["label"].append(int(labels[r]))
                 rows["idx"].append(ids[r])
             if bi % 50 == 0:
                 print(f"[moe] cache {task}: batch {bi}/{len(batches)}", file=sys.stderr, flush=True)
         enc.embedders.to("cpu")
         lens = torch.tensor([x.shape[0] for x in rows["x"]])
         offsets = torch.cat([torch.zeros(1, dtype=torch.long), lens.cumsum(0)[:-1]])
-        return {"x": torch.cat(rows["x"]), "pad": torch.cat(rows["pad"]), "mod": torch.cat(rows["mod"]),
+        extra = {"target": torch.stack(rows["target"])} if task == "img_rec" else {}
+        return {**extra, "x": torch.cat(rows["x"]), "pad": torch.cat(rows["pad"]), "mod": torch.cat(rows["mod"]),
                 "len": lens, "off": offsets, "N": torch.tensor(rows["N"], dtype=torch.float64),
                 "W_emb": torch.tensor(rows["W_emb"], dtype=torch.float64),
                 "label": torch.tensor(rows["label"]), "idx": torch.tensor(rows["idx"]),
@@ -257,69 +264,30 @@ class MoEBackend:
             mod[r, :n] = c["mod"][o: o + n].long()
         return x.to(self.dev).float(), pad.to(self.dev), mod.to(self.dev)
 
-    # ------------------------------------------------------------------ forward pieces
+    # ------------------------------------------------------------------ forward
     def encode(self, t: str, x, pad, mod, lam):
         """Semantic encoder from X^(0) with per-sample prices. lam [B, L]. Returns features, FFN MACs [B]."""
-        enc = self.model.semantic_encoder
-        B, T, _ = x.shape
-        x = enc.fusion_ln(x)
-        pos = torch.arange(T, device=self.dev).unsqueeze(0).expand(B, T)
-        task_idx = torch.tensor(self.rcfg.task_selection.index(t), device=self.dev)
-        x = x + enc.pos_emb(pos) + enc.modality_emb(mod) + enc.task_emb(task_idx).view(1, 1, -1)
-        attn_mask = pad[:, None, None, :]
-        ffn_macs = torch.zeros(B, device=self.dev, dtype=torch.float64)
-        for l, blk in enumerate(enc.blocks):
-            x, _, _ = blk.attn(x, pad_mask=pad, attn_mask=attn_mask)
-            x, macs = self._ffn(blk.ffn, x, pad, lam[:, l])
-            ffn_macs += macs
-        return enc.ln_f(x), ffn_macs
-
-    def _ffn(self, ffn, x, pad, lam_l):
-        B, T, D = x.shape
-        h = ffn.norm(x).reshape(B * T, D)
-        probs = F.softmax(ffn.router(h), dim=-1, dtype=torch.float32)
-        _, z, gate = price_topk(probs, lam_l.float().repeat_interleave(T), self.h_tilde, ffn.topk)
-        y = torch.zeros_like(h)
-        for e, expert in enumerate(ffn.experts):
-            tok = torch.nonzero(z[:, e] > 0).squeeze(-1)
-            if tok.numel() == 0:
-                continue
-            y.index_add_(0, tok, gate[tok, e].unsqueeze(-1).to(h.dtype) * expert(h[tok]))
-        macs = ((z * (2 * self.sys.d * self.h)).sum(-1).view(B, T) * pad).sum(-1).double()
-        return x + y.reshape(B, T, D), macs
+        f, macs, _ = mf.encode(self.model, self.rcfg, t, x, pad, mod, lam, self.h, self.h_tilde, self.sys.d)
+        return f, macs
 
     def channel(self, s, snr_lin):
-        """Per-sample AWGN after power normalization: CN(0, 1/gamma_u) on unit-power symbols."""
-        B = s.shape[0]
-        flat = s.reshape(B, -1)
-        odd = flat.shape[1] % 2 == 1
-        if odd:
-            flat = torch.cat([flat, flat.new_zeros(B, 1)], dim=1)
-        c = flat.view(B, -1, 2)
-        power = (c ** 2).sum(-1).mean(-1).clamp_min(torch.finfo(c.dtype).eps)
-        c = c / power.sqrt().view(B, 1, 1)
-        c = c + torch.sqrt(1.0 / (2 * snr_lin)).view(B, 1, 1).to(c.dtype) * torch.randn_like(c)
-        y = c.reshape(B, -1)
-        if odd:
-            y = y[:, :-1]
-        return y.reshape(s.shape)
+        return mf.channel(s, snr_lin)
 
     @torch.no_grad()
     def forward_requests(self, t: str, rows, lam, j, snr_dB):
         """Score and FFN MACs of requests `rows` of task t. lam [B, L], j [B], snr_dB [B] (device tensors)."""
-        m = self.model
         x, pad, mod = self._gather(t, rows)
         feats, ffn = self.encode(t, x, pad, mod, lam)
         score = torch.zeros(len(rows), device=self.dev)
-        labels = self.cache[t]["label"][rows].to(self.dev)
+        if t == "img_rec":
+            labels = self.cache[t]["target"][rows].to(self.dev).float()
+        else:
+            labels = self.cache[t]["label"][rows].to(self.dev)
         snr_lin = 10 ** (snr_dB.float() / 10)
         for jj in j.unique().tolist():
             sel = torch.nonzero(j == jj).squeeze(-1)
-            s = m.channel_encoder.experts[jj](feats[sel])
-            r = self.channel(s, snr_lin[sel])
-            dec = m.channel_decoder.experts[jj](r)
-            logits = m.semantic_decoder(dec, t, pad_mask=pad[sel])
-            score[sel] = (logits.argmax(-1) == labels[sel]).float()
+            logits = mf.decode(self.model, t, feats[sel], pad[sel], jj, snr_lin[sel])
+            score[sel] = task_score(t, logits, labels[sel])
         return score, ffn
 
     @torch.no_grad()

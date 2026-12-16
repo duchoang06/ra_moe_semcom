@@ -52,6 +52,7 @@ class SystemModel:
         self.lam_min = t([lam_min] * m.L)                   # [L]
         self.lam_max = t([lam_max] * m.L)
 
+        self.emb_factor = 1.0 if s.include_embedder else 0.0          # W_emb counted or not
         self.sem_pt = t([tk.sem_macs_per_token for tk in cfg.tasks])   # [n_tasks]
         self.head_macs = t([tk.head_macs for tk in cfg.tasks])
         self.L_dl = t([tk.L_dl for tk in cfg.tasks])
@@ -69,7 +70,7 @@ class SystemModel:
     def W_fixed(self, W_emb: torch.Tensor, N: torch.Tensor) -> torch.Tensor:
         """W_emb + sum_l (4 N d^2 + 2 N^2 d + N d |E_l|): the part fixed by the request metadata."""
         d, L = self.d, self.L
-        return W_emb + L * (4 * N * d ** 2 + 2 * N ** 2 * d + N * d * self.E_l)
+        return self.emb_factor * W_emb + L * (4 * N * d ** 2 + 2 * N ** 2 * d + N * d * self.E_l)
 
     def ffn_macs_bounds(self, N: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
         """FFN MACs when every token uses the K smallest / K largest experts in every layer."""
