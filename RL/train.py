@@ -115,7 +115,7 @@ def main(argv=None):
         stats = algo.update(ro, pid.mu, pid.nu, n_tasks)
         # PID update from the per-epoch average costs of this batch (eqs. emp_viol_acc/lat, pid_mu)
         chi_bar = ro.signals.mean(dim=(0, 1)).double()
-        pid.update(chi_bar[1: 1 + n_tasks], chi_bar[1 + n_tasks:])
+        pid.update(chi_bar[1: 1 + n_tasks], chi_bar[1 + n_tasks: 1 + n_tasks + U])
 
         row = {"iter": it, "time_s": time.time() - t0, "t_rollout_s": t_roll, "t_iter_s": time.time() - t_it}
         row.update(flat_metrics("", summ, task_names))

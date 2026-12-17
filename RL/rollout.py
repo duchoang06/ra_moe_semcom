@@ -30,7 +30,10 @@ def collect(env, actor, critic, pid, M: int, deterministic: bool = False, policy
             lat_l.append(lat)
             logp_l.append(logp)
             val_l.append(critic(O))
-            sig_l.append(torch.cat([reward.unsqueeze(-1), chi_acc, chi_lat], dim=-1).float())
+            sig = [reward.unsqueeze(-1), chi_acc, chi_lat]
+            if env.cfg.ppo.credit_acc == "device":                  # + U*n_tasks per-device accuracy channels
+                sig.append(info["chi_acc_dev"].flatten(1))
+            sig_l.append(torch.cat(sig, dim=-1).float())
     summary = summarize(env, infos)
     if not obs_l:
         return None, summary

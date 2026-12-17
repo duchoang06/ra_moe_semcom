@@ -5,7 +5,7 @@ import pytest
 import torch
 
 from RL.config import load_config
-from RL.ppo import PIDMultipliers, gae, lagrangian_advantage
+from RL.ppo import PIDMultipliers, device_advantage, gae, lagrangian_advantage
 from RL.rollout import collect
 from RL.routing import price_topk
 from RL.system import price_range
@@ -142,6 +142,34 @@ def test_lagrangian_advantage_formula():
     mu, nu = torch.tensor([1.0, 2.0]), torch.tensor([0.5, 0.0])
     want = (1.0 - (1.0 * 0.5 + 2.0 * -0.5) - (0.5 * 2.0)) / (1 + 3.0 + 0.5)
     assert lagrangian_advantage(adv, mu, nu, 2).item() == pytest.approx(want)
+
+
+def test_device_advantage_team_and_device():
+    # n_tasks = 2, U = 2; channels: A_r, A_acc_1, A_acc_2, A_lat_1, A_lat_2, then A_acc_{t,u} u-major
+    adv = torch.tensor([[[1.0, 0.5, -0.5, 2.0, 1.0, 0.3, -0.1, 0.2, -0.4]]])
+    mu, nu = torch.tensor([1.0, 2.0]), torch.tensor([0.5, 0.0])
+    team = device_advantage(adv, mu, nu, 2)
+    assert team.shape == (1, 1, 2)
+    assert torch.allclose(team, lagrangian_advantage(adv, mu, nu, 2).unsqueeze(-1).expand(1, 1, 2))
+    z = 1 + 3.0 + 0.5
+    dev = device_advantage(adv, mu, nu, 2, "device", "device")
+    want = [(1.0 - (1.0 * 0.3 + 2.0 * -0.1) - 0.5 * 2.0) / z, (1.0 - (1.0 * 0.2 + 2.0 * -0.4) - 0.0 * 1.0) / z]
+    assert dev[0, 0].tolist() == pytest.approx(want)
+
+
+def test_device_credit_iteration_runs():
+    from RL.ppo import MAPPO
+    cfg, dev, system, env, actor, critic, pid = make(["ppo.credit_acc=device", "ppo.credit_lat=device"])
+    U, nt = system.U, cfg.n_tasks
+    ro, summ = collect(env, actor, critic, pid, cfg.ppo.N_traj)
+    assert ro.signals.shape[-1] == ro.values.shape[-1] == 1 + nt + U + U * nt
+    # per-device accuracy costs add up to the team cost of each task
+    team = ro.signals[..., 1: 1 + nt]
+    per = ro.signals[..., 1 + nt + U:].unflatten(-1, (U, nt)).sum(-2)
+    assert torch.allclose(team, per, atol=1e-6)
+    ro.adv, ro.ret = gae(ro.signals, ro.values, cfg.ppo.varpi)
+    stats = MAPPO(cfg, actor, critic).update(ro, pid.mu, pid.nu, nt)
+    assert all(math.isfinite(v) for v in stats.values())
 
 
 def test_pid_reduces_to_dual_ascent():

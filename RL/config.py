@@ -169,6 +169,12 @@ class PPOConfig:
     max_grad_norm: float = 0.5
     normalize_adv: bool = True         # implementation detail, not in the paper: normalize A_L per mini-batch
     target_kl: float = 0.0             # >0: stop the passes early when the approx KL exceeds it
+    # Credit assignment of the cost advantages. "team" (spec §6.6): every device gets the same A_L, built from the
+    # team cost advantages A_acc_t and sum_u nu_u A_lat_u. "device" (test, not in the spec): device u gets the advantage
+    # of its own part of the cost: A_acc_{t,u} of chi_acc_{t,u} = (Q_t^min - s_u) 1{u in U_t} / U (sum_u = chi_acc_t),
+    # and nu_u A_lat_u for latency. The reward advantage A_r stays shared in both.
+    credit_acc: str = "team"           # team | device
+    credit_lat: str = "team"           # team | device
 
 
 @dataclass
@@ -289,6 +295,7 @@ def validate(cfg: Config) -> None:
     assert 1 <= m.K < len(m.h), "need 1 <= K < |E|"
     assert len(m.k) == len(m.comp_macs_per_token) == len(m.dec_macs_per_token)
     assert s.U * s.b_min <= s.B, "need U b_min <= B"
+    assert cfg.ppo.credit_acc in ("team", "device") and cfg.ppo.credit_lat in ("team", "device"), "credit: team | device"
     assert s.U * s.f_s_min <= s.F, "need U f_s_min <= F"
     assert s.p_min <= min(s.P_max_range), "need p_min <= P_max"
     assert min(s.E_bat_factor_range) >= 1.0, "paper assumes E_bat >= T e_min"
