@@ -5,6 +5,27 @@ Newest first. One entry per run: date, command/config, checkpoint, log, headline
 The pretraining eval accuracies below are at AWGN, 15 dB, with a random channel width per batch
 (see code_overview.md, Gaps vs spec (b)).
 
+## 2026-12-17: per-device credit for the accuracy cost (test, not in the spec)
+- Code: `ppo.credit_acc` / `ppo.credit_lat` = `team` (spec §6.6, default) | `device`. With `device`, device u's Lagrangian
+  advantage uses the advantage of its own share of the accuracy cost, chi_acc_{t,u} = (Q_t^min - s_u) 1{u in U_t} / U,
+  from an extra per-device critic head; A_r stays shared. Duc allowed a quick test; the formulation is unchanged until he decides.
+- Surrogate (`runs/20261216-2239_surr-credit-{team,dev}-s{0,1}`, default.yaml, eta_I 1.0, 1000 iterations, about 20 min each
+  on CPU): both credits stall the same way, VQA 0.37 vs 0.40 at 1.60 J, mu_vqa about 23. The surrogate's VQA needs
+  lambda <= 0 (2.32 J, `baselines.py`), so it needs mu_vqa above about 15 before lowering the price pays at all.
+- Gradient probe (`python -m RL.analysis.grad_probe --run <run3> --ckpt iter_001000.pt --batches 16`, 512 trajectories):
+  standard error of the price gradient from the accuracy term: team with critic 0.023, team reward-to-go 0.031,
+  per-device reward-to-go 0.0091, team current epoch only 0.0091, per-device current epoch only 0.0027.
+  So per-device credit and dropping the later epochs each cut the noise about 3.4x. All means are within 1.3 SE of 0:
+  the price's effect on VQA (about 1.6 points per unit of price) is small next to the 0/1 noise.
+- Live model (`runs/20261216-2240_moe-vqa037-etaI1-devacc`, tmux `rl-devacc`): run 3's setup (moe_vqa037.yaml, eta_I 1.0,
+  seed 0, 1000 iterations) plus `ppo.credit_acc=device`. 5 h 14 min, 3.1 GB GPU. Mean of the last 50 iterations,
+  per-device vs run 3 (team): energy 1.39 vs 1.41 J; img_rec 0.753 vs 0.712 (target 0.75, now met); VQA 0.356 vs
+  0.352 (target 0.37); SST-2 0.84 vs 0.85; MOSEI 0.78 vs 0.77; mean price 1.16 vs 1.57, still falling; expert k = 16 for
+  96% of requests. Worst device deadline rate 0.999; nu = 0; no violations. mu = [0.70, 15.3, 0, 0] vs [4.32, 20.6, 0, 0]:
+  mu_img_rec levelled off at about 0.75 from iteration 250, mu_vqa still rising.
+- Takeaway: per-device credit meets img_rec and moves the price the right way at the same energy, but VQA still misses
+  in 1000 iterations. One seed only.
+
 ## 2026-12-16: runs 4 and 5, more exploration (`runs/20261216-1435_moe-1k-vqa037-etaI1-{ent,stdmin}`, tmux `rl-ent`, `rl-stdmin`)
 - Same as run 3 (moe_vqa037.yaml, eta_I 1.0, seed 0) plus: run 4 `ppo.c_ent=0.01` (entropy bonus); run 5
   `net.log_std_min=-2.0` (Gaussian heads keep std >= 0.135 in pre-squash space). Started 14:35 EST, in parallel.
