@@ -9,6 +9,18 @@ The pretraining eval accuracies below are at AWGN, 15 dB, with a random channel 
 - Same as run 3 (moe_vqa037.yaml, eta_I 1.0, seed 0) plus: run 4 `ppo.c_ent=0.01` (entropy bonus); run 5
   `net.log_std_min=-2.0` (Gaussian heads keep std >= 0.135 in pre-squash space). Started 14:35 EST, in parallel.
 - Goal: keep the price head exploring so the policy can find lambda ~ 1, where the all-out baseline meets both targets.
+- I forgot `ppo.N_iter=1000`, so both ran toward 2000; I stopped them by hand at iteration 1220 (22:30 EST). Numbers
+  below are the mean of iterations 951-1000 (iteration 1000 at 6 h 31 min; about 4 GB GPU each).
+  Run 4 (entropy bonus) / run 5 (std floor): energy 1.89 / 1.37 J; img_rec 0.77 / 0.71 vs 0.75; VQA 0.347 / 0.335
+  vs 0.37; SST-2 0.83 / 0.85; MOSEI 0.77 / 0.78; mean price 1.88 / 1.81; worst device deadline rate 0.933 / 0.999
+  (targets 0.85-0.95; in run 4 device 2 sits at its 0.95 target, nu_2 = 0.74). Violations of (c3)-(c8): 0.
+  mu (img_rec, VQA, SST-2, MOSEI) run 4 [0.43, 20.4, 0, 0], run 5 [6.6, 28.5, 0, 0]; still rising. Entropy 17.5 / -3.1.
+- Run 4's policy became almost random (entropy 7.8 -> 17.5): expert use spread evenly, power up, energy up 40%, and
+  img_rec met its target, but VQA did not move. Run 5 behaved like run 3. Iterations 1001-1220 changed nothing.
+- Takeaway: exploration is not the bottleneck. Even with mu_vqa 20-34 the mean price stays near 1.8, so the learner does
+  not see that a lower price raises VQA. Likely cause: the VQA signal is weak (0/1 correctness; about +0.016 accuracy
+  per unit of price) and the accuracy advantage is one team value shared by all 10 devices, so one device's own price
+  barely shows in it.
 
 ## 2026-12-16: runs 2 and 3, reachable VQA target 0.37 (`runs/20261216-0707_moe-1k-vqa037`, `..._moe-1k-vqa037-etaI1`)
 - `python -m RL.train --config RL/configs/moe_vqa037.yaml --out <run> --set run.name=<name> [pid.eta_I=1.0]` (moe_rl),
