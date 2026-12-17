@@ -141,7 +141,8 @@ class SemComEnv:
 
         reward = -out["E"].sum(-1) / self.cfg.norm.E_ref
         onehot = torch.nn.functional.one_hot(e["task"], self.n_tasks).to(DTYPE)        # [M, U, n_tasks]
-        chi_acc = ((self.Q_min - score.unsqueeze(-1)) * onehot).sum(1) / self.U         # [M, n_tasks]
+        chi_acc_dev = (self.Q_min - score.unsqueeze(-1)) * onehot / self.U               # [M, U, n_tasks]
+        chi_acc = chi_acc_dev.sum(1)                                                    # [M, n_tasks]
         chi_lat = out["late"].to(DTYPE) - st["eps"]                                     # [M, U]
 
         E_rem_next = self.E_rem - out["E"]
@@ -149,7 +150,7 @@ class SemComEnv:
         info = {"task": e["task"], "score": score, "late": out["late"], "E": out["E"], "E_enc": out["E_enc"],
                 "E_tx": out["E_tx"], "D": out["D"], "D_max": e["D_max"], "snr_dB": snr_dB, "W": W,
                 "ffn": ffn, "j": dec["j"], "lam": dec["lam"], "b": dec["b"], "p": dec["p"], "f_s": dec["f_s"],
-                "E_sp": e["E_sp"], "E_rem": self.E_rem, "viol": viol}
+                "E_sp": e["E_sp"], "E_rem": self.E_rem, "viol": viol, "chi_acc_dev": chi_acc_dev}
         self.E_rem = E_rem_next
         self.tau += 1
         if self.tau <= self.T:

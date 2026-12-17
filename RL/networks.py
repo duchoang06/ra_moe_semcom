@@ -162,10 +162,18 @@ class Critic(nn.Module):
         self.encoder = SetEncoder(obs_dim, net)
         self.head_glob = mlp(net.d_v, net.head_hidden, 1 + self.n_tasks, out_gain=1.0)
         self.head_lat = mlp(2 * net.d_v, net.head_hidden, 1, out_gain=1.0)
+        # ppo.credit_acc = device (test, not in the spec): per-device accuracy-cost values V^acc_{t,u}
+        self.per_device_acc = cfg.ppo.credit_acc == "device"
+        if self.per_device_acc:
+            self.head_acc_dev = mlp(2 * net.d_v, net.head_hidden, self.n_tasks, out_gain=1.0)
 
     def forward(self, O):
         v = self.encoder(O)
         vbar = v.mean(dim=1)
         g = self.head_glob(vbar)
-        lat = self.head_lat(torch.cat([v, vbar.unsqueeze(1).expand_as(v)], dim=-1)).squeeze(-1)
-        return torch.cat([g, lat], dim=-1)           # [M, 1 + n_tasks + U]: (V^r, V^acc_t, V^lat_u)
+        vu = torch.cat([v, vbar.unsqueeze(1).expand_as(v)], dim=-1)
+        lat = self.head_lat(vu).squeeze(-1)
+        out = [g, lat]                               # [M, 1 + n_tasks + U]: (V^r, V^acc_t, V^lat_u)
+        if self.per_device_acc:
+            out.append(self.head_acc_dev(vu).flatten(1))      # + [M, U * n_tasks]: V^acc_{t,u}, u-major
+        return torch.cat(out, dim=-1)

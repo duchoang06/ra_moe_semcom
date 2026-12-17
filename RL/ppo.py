@@ -81,11 +81,34 @@ def gae(signals: torch.Tensor, values: torch.Tensor, varpi: float):
 
 def lagrangian_advantage(adv: torch.Tensor, mu: torch.Tensor, nu: torch.Tensor, n_tasks: int):
     """A_L = (A_r - sum_t mu_t A_acc_t - sum_u nu_u A_lat_u) / (1 + sum mu + sum nu) (eq. lag_adv). [T, M]"""
+    U = nu.numel()
     a_r = adv[..., 0]
     a_acc = adv[..., 1: 1 + n_tasks]
-    a_lat = adv[..., 1 + n_tasks:]
+    a_lat = adv[..., 1 + n_tasks: 1 + n_tasks + U]
     mu, nu = mu.to(adv.dtype), nu.to(adv.dtype)
     num = a_r - (a_acc * mu).sum(-1) - (a_lat * nu).sum(-1)
+    return num / (1 + mu.sum() + nu.sum())
+
+
+def device_advantage(adv: torch.Tensor, mu: torch.Tensor, nu: torch.Tensor, n_tasks: int,
+                     credit_acc: str = "team", credit_lat: str = "team"):
+    """Per-device Lagrangian advantage [..., U]. With both credits "team" every device gets eq. lag_adv.
+
+    credit_acc = "device": sum_t mu_t A_acc_{t,u} (own requests) replaces sum_t mu_t A_acc_t (needs the U*n_tasks
+    extra channels after the 1 + n_tasks + U standard ones). credit_lat = "device": nu_u A_lat_u replaces
+    sum_u nu_u A_lat_u. Same normalization 1 + sum mu + sum nu.
+    """
+    U = nu.numel()
+    mu, nu = mu.to(adv.dtype), nu.to(adv.dtype)
+    a_r = adv[..., 0].unsqueeze(-1)                                         # [..., 1]
+    if credit_acc == "device":
+        a_acc = adv[..., 1 + n_tasks + U:].unflatten(-1, (U, n_tasks))     # [..., U, n_tasks]
+        acc = (a_acc * mu).sum(-1)                                          # [..., U]
+    else:
+        acc = (adv[..., 1: 1 + n_tasks] * mu).sum(-1, keepdim=True)
+    a_lat = adv[..., 1 + n_tasks: 1 + n_tasks + U]
+    lat = a_lat * nu if credit_lat == "device" else (a_lat * nu).sum(-1, keepdim=True)
+    num = (a_r - acc - lat).expand(*adv.shape[:-1], U)
     return num / (1 + mu.sum() + nu.sum())
 
 
@@ -107,7 +130,7 @@ class MAPPO:
         flat = lambda x: x.reshape(n, *x.shape[2:])
         obs, logp_old, ret = flat(ro.obs), flat(ro.logp), flat(ro.ret).float()
         lat = {k: flat(v) for k, v in ro.lat.items()}
-        A_L = flat(lagrangian_advantage(ro.adv, mu, nu, n_tasks)).float()      # [n]
+        A_L = flat(device_advantage(ro.adv, mu, nu, n_tasks, p.credit_acc, p.credit_lat)).float()   # [n, U]
 
         mb = max(1, n // p.n_minibatch)
         stats = {"loss_actor": 0.0, "loss_critic": 0.0, "entropy": 0.0, "approx_kl": 0.0, "clip_frac": 0.0}
@@ -122,7 +145,7 @@ class MAPPO:
                 logp, ent = self.actor.evaluate(obs[idx], {k: v[idx] for k, v in lat.items()})
                 log_ratio = logp - logp_old[idx]                              # [mb, U] per-device ratios
                 ratio = log_ratio.exp()
-                a_u = a.unsqueeze(-1)
+                a_u = a                                                       # [mb, U]
                 surr = torch.min(ratio * a_u, ratio.clamp(1 - p.eps_clip, 1 + p.eps_clip) * a_u)
                 loss_actor = -(surr + p.c_ent * ent).mean()                   # mean over devices and epochs
 
